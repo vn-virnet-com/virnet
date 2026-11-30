@@ -1386,6 +1386,7 @@ button.pf-di:active { background: var(--c-22); }
 #pf-bar-edit svg { width: 17px; height: 17px; }
 body.pf-det-open #app > #bp-tabs { display: none !important; }
 #blk-privacy .pf-hint + .pf-card { margin-top: 14px; }
+.pf-sec > .pf-card + .pf-card, .pf-sec > .pf-hint + .pf-card { margin-top: 12px; }
 /* Herkes icin: bildirim rozeti sabit kirmizi, canli mesaj/altin cerceve sabit sari, sarma cubuklari gecissiz */
 html #vn-sysbar .vs-n.on i { animation: none !important; background: #ff3b30; }
 
@@ -1584,8 +1585,8 @@ touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 .pf-set .pf-row.stk > :not(.pf-l) { flex: 1 0 100%; }
 .pf-set .pf-row.stk > .pf-l { flex: 1 0 100%; text-align: center; }
 .pf-set .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; width: 100%; border: 1px solid var(--c-33); border-radius: var(--r-md); overflow: hidden; background: var(--c-33); }
-.pf-set .seg.measure { display: flex !important; width: max-content; }
-.pf-set .seg.measure .seg-btn { flex: 0 0 auto !important; }
+.pf-set .seg.measure { display: flex !important; flex-direction: row !important; width: max-content; }
+.pf-set .seg.measure .seg-btn { flex: 0 0 auto !important; width: auto !important; }
 .pf-set .seg-btn { min-width: 0; padding: 7px 4px; font-size: 12.5px; font-weight: 400; white-space: nowrap; border: 0; border-radius: 0; background: var(--c-000); color: var(--c-88); box-shadow: none; }
 .pf-set .seg-btn.active { background: var(--c-1a); color: var(--c-fff); box-shadow: inset 0 0 0 2px var(--accent); }
 .pf-set .seg-btn.danger { background: var(--dng-bg); color: #fff; }
@@ -2486,13 +2487,33 @@ else { root.classList.add('pin-locked'); }
     <div id="pf-bio-sec"><div class="pf-card" id="pf-bio-card"><textarea id="pf-bio" maxlength="150" rows="3" placeholder=" " autocomplete="off" autocorrect="off" spellcheck="false" name="pf-bio-t" enterkeyhint="enter" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></textarea><span id="pf-bio-ph" aria-hidden="true">Biyografi</span><span id="pf-bio-n">0/150</span></div></div>
 
     <div class="pf-sec">
-      <div class="pf-st">Hesap</div>
+      <div class="pf-st">Hesap ve Güvenlik</div>
       <div class="pf-card">
         <label class="pf-row"><span class="pf-l">Kullanıcı Adı</span><span class="pf-v pf-vu"><span class="pf-pre">@</span><input class="pf-in" id="pf-user" type="text" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="pf-handle" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></span></label>
         <label class="pf-row"><span class="pf-l">Görünen İsim</span><span class="pf-v"><input class="pf-in" id="pf-disp" type="text" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" name="pf-display" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></span></label>
         <label class="pf-row"><span class="pf-l">Gerçek İsim</span><span class="pf-v"><input class="pf-in" id="pf-real" type="text" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" name="pf-legal" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></span></label>
         <label class="pf-row"><span class="pf-l">Doğum Tarihi<small id="pf-age"></small></span><span class="pf-v"><input class="pf-in" id="pf-birth" type="date" min="1900-01-01" name="pf-birth" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></span></label>
       </div>
+      <div class="pf-card">
+        <label class="pf-row"><span class="pf-l">Şifre</span><span class="pf-v"><input class="pf-in pf-mask" id="pf-pass" type="text" maxlength="64" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="pf-note-a" inputmode="text" enterkeyhint="done" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"><button type="button" class="pf-ib" id="pf-eye" aria-label="Şifreyi göster"><svg class="e1" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e2" viewBox="0 0 24 24"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18.4 18.4 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/></svg></button></span></label>
+        <div class="pf-row"><span class="pf-l">İki Aşamalı Doğrulama</span><span class="pf-v"><button type="button" class="pf-sw" id="pf-tfa" role="switch" aria-checked="false" aria-label="İki Aşamalı Doğrulama"></button></span></div>
+      </div>
+      <div class="pf-card">
+        <div id="pf-devs"></div>
+        <div id="pf-dev-add">
+          <div class="pf-seg" id="pf-dk"><button type="button" data-v="phone" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg>Telefon</button><button type="button" data-v="desktop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Bilgisayar</button></div>
+          <input class="pf-in pf-dinp" id="pf-dn" type="text" maxlength="30" placeholder="Cihaz adı" autocomplete="off" autocorrect="off" spellcheck="false" name="pf-dev-name" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
+          <input class="pf-in pf-dinp" id="pf-dl" type="text" maxlength="40" placeholder="Giriş konumu" autocomplete="off" autocorrect="off" spellcheck="false" name="pf-dev-loc" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
+          <button type="button" id="pf-dadd">Cihaz ekle</button>
+        </div>
+      </div>
+      <div class="pf-hint" id="pf-dev-hint"></div>
+      <div class="pf-card">
+        <label class="pf-row"><span class="pf-l">Tepsi</span><span class="pf-v"><input class="pf-in" id="pf-tray" type="text" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" name="pf-tray" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></span></label>
+        <label class="pf-row"><span class="pf-l">Hesap Açılışı<small id="pf-since"></small></span><span class="pf-v"><input class="pf-in" id="pf-created" type="date" min="2000-01-01" name="pf-created" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></span></label>
+        <label class="pf-row" id="pf-uid-row"><span class="pf-l">Maske</span><span class="pf-v"><input class="pf-in mono" id="pf-uid" type="text" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="pf-uid" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></span></label>
+      </div>
+      <div class="pf-hint" id="pf-foot"></div>
     </div>
 
     <div class="pf-sec">
@@ -2520,37 +2541,8 @@ else { root.classList.add('pin-locked'); }
       <div class="pf-hint" id="pf-mem-hint"></div>
     </div>
 
-    <div class="pf-sec">
-      <div class="pf-st">Güvenlik</div>
-      <div class="pf-card">
-        <label class="pf-row"><span class="pf-l">Şifre</span><span class="pf-v"><input class="pf-in pf-mask" id="pf-pass" type="text" maxlength="64" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="pf-note-a" inputmode="text" enterkeyhint="done" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"><button type="button" class="pf-ib" id="pf-eye" aria-label="Şifreyi göster"><svg class="e1" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e2" viewBox="0 0 24 24"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18.4 18.4 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/></svg></button></span></label>
-        <div class="pf-row"><span class="pf-l">İki Aşamalı Doğrulama</span><span class="pf-v"><button type="button" class="pf-sw" id="pf-tfa" role="switch" aria-checked="false" aria-label="İki Aşamalı Doğrulama"></button></span></div>
-      </div>
-    </div>
 
-    <div class="pf-sec">
-      <div class="pf-st">Giriş Yapılan Cihazlar</div>
-      <div class="pf-card">
-        <div id="pf-devs"></div>
-        <div id="pf-dev-add">
-          <div class="pf-seg" id="pf-dk"><button type="button" data-v="phone" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg>Telefon</button><button type="button" data-v="desktop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Bilgisayar</button></div>
-          <input class="pf-in pf-dinp" id="pf-dn" type="text" maxlength="30" placeholder="Cihaz adı" autocomplete="off" autocorrect="off" spellcheck="false" name="pf-dev-name" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
-          <input class="pf-in pf-dinp" id="pf-dl" type="text" maxlength="40" placeholder="Giriş konumu" autocomplete="off" autocorrect="off" spellcheck="false" name="pf-dev-loc" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
-          <button type="button" id="pf-dadd">Cihaz ekle</button>
-        </div>
-      </div>
-      <div class="pf-hint" id="pf-dev-hint"></div>
-    </div>
 
-    <div class="pf-sec">
-      <div class="pf-st">Kayıt</div>
-      <div class="pf-card">
-        <label class="pf-row"><span class="pf-l">Tepsi</span><span class="pf-v"><input class="pf-in" id="pf-tray" type="text" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" name="pf-tray" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></span></label>
-        <label class="pf-row"><span class="pf-l">Hesap Açılışı<small id="pf-since"></small></span><span class="pf-v"><input class="pf-in" id="pf-created" type="date" min="2000-01-01" name="pf-created" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></span></label>
-        <label class="pf-row" id="pf-uid-row"><span class="pf-l">Maske</span><span class="pf-v"><input class="pf-in mono" id="pf-uid" type="text" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="pf-uid" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></span></label>
-      </div>
-      <div class="pf-hint" id="pf-foot"></div>
-    </div>
 
     <div class="pf-sec pf-set">
       <div class="pf-st">Görünüm</div>
@@ -2565,13 +2557,6 @@ else { root.classList.add('pin-locked'); }
         <div class="pf-row"><span class="pf-l">Saatlik Net Kullanım<small id="nu-range"></small></span><span class="pf-v"><span id="nu-val">—</span></span></div>
       </div>
       <div class="pf-hint" id="pb-hint"></div>
-    </div>
-    <div class="pf-sec pf-set" id="blk-content">
-      <div class="pf-st">İçerik</div>
-      <div class="pf-card">
-        <div class="pf-row stk"><span class="pf-l">+18</span><div class="pf-v"><div class="seg" id="seg-adult"><button type="button" class="seg-btn" data-val="none" aria-pressed="false">Yok</button><button type="button" class="seg-btn active" data-val="limited" aria-pressed="true">Kısıtlı</button><button type="button" class="seg-btn" data-val="free" aria-pressed="false" aria-disabled="true" disabled>Serbest</button></div></div></div>
-      </div>
-      <div class="pf-hint" id="adult-hint"></div>
     </div>
     <div class="pf-sec pf-set" id="blk-privacy">
       <div class="pf-st">Gizlilik</div>
@@ -2589,12 +2574,16 @@ else { root.classList.add('pin-locked'); }
       <div class="pf-hint" id="priv-hint-busy"></div>
     </div>
     <div class="pf-sec pf-set" id="blk-setup">
-      <div class="pf-st">Kurulum</div>
+      <div class="pf-st">Kurulum ve İçerik</div>
       <div class="pf-card">
         <div class="pf-row stk"><div class="pf-v"><div class="seg" id="seg-setup"><button type="button" class="seg-btn" id="setup-show-btn">Göster</button><button type="button" class="seg-btn danger" id="setup-reset-btn">Sıfırla</button></div></div></div>
         <div class="tos-wrap" id="tos-set-wrap"><div class="tos-row"><div class="tos-txt"><a class="tos-link" role="button" tabindex="0">Hizmet Koşulları ve Politikalara Göz At • 24.11.2026</a><span class="tos-sub">Tamamına göz attım, okudum ve kabul ediyorum.</span></div><button type="button" class="tos-chk" role="checkbox" aria-checked="false" aria-label="Hizmet Koşulları ve Politikaları kabul ediyorum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div></div>
         <div id="tos-peer" hidden></div>
       </div>
+      <div class="pf-card">
+        <div class="pf-row stk"><span class="pf-l">+18</span><div class="pf-v"><div class="seg" id="seg-adult"><button type="button" class="seg-btn" data-val="none" aria-pressed="false">Yok</button><button type="button" class="seg-btn active" data-val="limited" aria-pressed="true">Kısıtlı</button><button type="button" class="seg-btn" data-val="free" aria-pressed="false" aria-disabled="true" disabled>Serbest</button></div></div></div>
+      </div>
+      <div class="pf-hint" id="adult-hint"></div>
     </div>
   </div>
   </div>
@@ -11380,10 +11369,17 @@ const key = epoch + '|' + menu.clientWidth + '|' + n + '|' + seg.textContent.len
 if (seg._wrapKey === key) return;
 seg.classList.add('measure');
 let nat = 0;
-btns.forEach((b) => { nat = Math.max(nat, b.offsetWidth); });
+const ws = btns.map((b) => b.offsetWidth);
+ws.forEach((w) => { nat = Math.max(nat, w); });
 seg.classList.remove('measure');
 if (!nat) return;
 seg._wrapKey = key;
+const tot = ws.reduce((a, w) => a + w, 0) + (n - 1);
+if (tot <= avail + 2) {
+seg.style.gridAutoFlow = 'column';
+seg.style.gridTemplateColumns = ws.map((w) => 'minmax(0, ' + w + 'fr)').join(' ');
+return;
+}
 let cols = Math.max(1, Math.floor((avail + 2) / (nat + 2)));
 if (cols >= n) { seg.style.gridAutoFlow = ''; seg.style.gridTemplateColumns = ''; return; }
 const rows = Math.ceil(n / cols);
