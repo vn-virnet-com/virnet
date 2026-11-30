@@ -2588,6 +2588,7 @@ else { root.classList.add('pin-locked'); }
       <div class="pf-card">
         <div class="pf-row stk"><span class="pf-l">+18</span><div class="pf-v"><div class="seg" id="seg-adult"><button type="button" class="seg-btn" data-val="none" aria-pressed="false">Yok</button><button type="button" class="seg-btn active" data-val="limited" aria-pressed="true">Kısıtlı</button><button type="button" class="seg-btn" data-val="free" aria-pressed="false" aria-disabled="true" disabled>Serbest</button></div></div></div>
       </div>
+      <div class="pf-hint" id="adult-hint"></div>
     </div>
     <div class="pf-sec pf-set" id="blk-privacy">
       <div class="pf-st">GİZLİLİK</div>
@@ -13824,6 +13825,8 @@ const on = b.dataset.val === adultVal;
 b.classList.toggle('active', on);
 b.setAttribute('aria-pressed', on ? 'true' : 'false');
 });
+const ah = document.getElementById('adult-hint');
+if (ah) ah.textContent = adultVal === 'none' ? '+18 hiçbir içerik gösterilmez.' : '+18 içerikler sansürlenir ve kısıtlanır.';
 }
 function sendAdult(type) {
 if (!isConnected()) return;
