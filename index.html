@@ -8871,20 +8871,41 @@ function audPauseAll() {
 try { if (curAud && !curAud.paused) curAud.pause(); } catch (e) {}
 try { document.querySelectorAll('.aud-pl').forEach((p) => { const a = p._audio; if (a && !a.paused) { try { a.pause(); } catch (e) {} } }); } catch (e) {}
 }
+function recShiftLocked(anim) {
+try {
+const w = micBtn.parentNode, pr = document.getElementById('tool-pad').getBoundingClientRect();
+w.style.transition = 'none'; w.style.transform = '';
+const mr = micBtn.getBoundingClientRect(), W = parseFloat(recExt.style.getPropertyValue('--rx-wl')) || 0;
+if (!W || !mr.width) return;
+void w.offsetWidth;
+w.style.transition = anim ? 'transform .2s ease' : 'none';
+w.style.transform = 'translateX(' + Math.round(pr.left + pr.width / 2 - (mr.right - W / 2)) + 'px)';
+} catch (e) {}
+}
 function recLayoutExt() {
 try {
+const w = micBtn.parentNode;
 const pad = document.getElementById('tool-pad'), cam = document.getElementById('tb-cam'), call = document.getElementById('tb-call');
+w.style.transition = 'none'; w.style.transform = '';
 const cr = cam.getBoundingClientRect(), mr = micBtn.getBoundingClientRect(), pr = pad.getBoundingClientRect();
 if (!cr.width || !mr.width) return;
 let lc = pr.left + pr.width / 2;
 if (call && call.offsetParent !== null) { const kr = call.getBoundingClientRect(); if (kr.width) lc = kr.left + kr.width / 2; }
 const tc = cr.left + cr.width / 2;
 recExt.style.setProperty('--rx-w', Math.round(mr.right - cr.left) + 'px');
+const pd = Math.max(0, Math.round(cr.width / 2 - 20));
+let wl = Math.round(mr.right - lc + 20 + pd);
+const minW = pd + 40 + 10 + Math.round(mr.width);
+if (wl < minW) wl = minW;
+recExt.style.setProperty('--rx-wl', wl + 'px');
+recExt._pd = pd;
+if (recLocked) {
+recTrashEl.style.left = pd + 'px';
+recShiftLocked(false);
+} else {
 recTrashEl.style.left = Math.round(tc - cr.left - 20) + 'px';
 recLockEl.style.left = Math.round(lc - cr.left - 20) + 'px';
-const pd = Math.max(0, Math.round(cr.width / 2 - 20));
-recExt.style.setProperty('--rx-wl', Math.round(mr.right - lc + 20 + pd) + 'px');
-recExt._pd = pd;
+}
 } catch (e) {}
 }
 window.addEventListener('resize', () => { if (recMR) recLayoutExt(); });
@@ -8941,7 +8962,7 @@ recExt.classList.remove('hot');
 recLockEl.classList.remove('hot');
 recExt.classList.add('locked');
 recTrashEl.style.left = (recExt._pd || 0) + 'px';
-try { const w = micBtn.parentNode, pr = document.getElementById('tool-pad').getBoundingClientRect(), mr = micBtn.getBoundingClientRect(), W = parseFloat(recExt.style.getPropertyValue('--rx-wl')) || 0; if (W) { w.style.transition = 'transform .2s ease'; w.style.transform = 'translateX(' + Math.round(pr.left + pr.width / 2 - (mr.right - W / 2)) + 'px)'; } } catch (e) {}
+recShiftLocked(true);
 micBtn.innerHTML = SEND_ICON;
 recPhSet(REC_TXT_LOCKED);
 }
