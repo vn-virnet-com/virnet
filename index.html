@@ -4707,9 +4707,26 @@ text = String(text == null ? '' : text);
 if (n._vcTxt === text) return; n._vcTxt = text;
 if (Array.from(text).length > 7) {
 n.classList.add('long'); n.title = text;
-n.style.setProperty('--vcn-t', Math.max(4, Math.round(Array.from(text).length * 0.45 + 2.5)) + 's');
 n.textContent = ''; const sp = document.createElement('span'); sp.textContent = text; n.appendChild(sp);
+vcFitName(n);
+try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { vcFitName(n); }); } catch (e) {}
 } else { n.classList.remove('long'); n.removeAttribute('title'); n.textContent = text; }
+}
+// Uzun isim: kayma yok; kutuya (8ch) sığana kadar yazı küçülür, ortalı kalır. Gizliyken ölçülemez, görününce tekrar çağrılır.
+function vcFitName(n) {
+try {
+if (!n || !n.classList || !n.classList.contains('long')) return;
+const sp = n.firstChild; if (!sp || sp.nodeType !== 1) return;
+sp.style.fontSize = '';
+const bw = n.clientWidth; if (!bw) return;
+const base = parseFloat(getComputedStyle(n).fontSize) || 11.5;
+let sw = sp.getBoundingClientRect().width;
+if (sw <= bw + 0.5) return;
+let fs = Math.max(5, Math.floor(base * bw / sw * 10) / 10);
+sp.style.fontSize = fs + 'px';
+let guard = 0;
+while (fs > 5 && sp.getBoundingClientRect().width > bw + 0.5 && guard++ < 30) { fs = Math.max(5, Math.round((fs - 0.2) * 10) / 10); sp.style.fontSize = fs + 'px'; }
+} catch (e) {}
 }
 function vcBuildPill(cls, id) {
 const el = document.createElement('div');
@@ -4757,6 +4774,7 @@ el._setP(0);
 vcRender();
 clearTimeout(el._outT); el.classList.remove('vc-out');
 el.classList.add('show');
+requestAnimationFrame(function () { vcFitName(el._n); });
 clearInterval(vcTick);
 try { stripTopInsetSync(); } catch (e) {}
 }
@@ -11315,6 +11333,9 @@ html #vn-sysbar .vs-lw > #vc-pill.show .vc-n,
 html #vn-sysbar .vs-lw > #vc-pill.show .vc-sep,
 html #vn-sysbar .vs-lw > #vc-pill.show .vc-t { font-size: 11.5px; font-weight: 700; line-height: 1; }
 html #vn-sysbar .vs-lw > #vc-pill.show .vc-n, html #vn-sysbar .vs-lw > #vc-pill.show .vc-n.long { padding: 4px 0; margin: -4px 0; }
+/* uzun isim: kayma yok, sığana kadar yazı küçülür, ortalı kalır */
+html .vc-pill .vc-n.long { display: flex !important; align-items: center; justify-content: center; box-sizing: content-box !important; height: 11.5px; text-overflow: clip; }
+html .vc-pill .vc-n.long > span { animation: none !important; transform: none !important; will-change: auto; flex: 0 0 auto; display: block; line-height: 1; white-space: nowrap; }
 /* arama etiketi: süre görünmez, sadece isim */
 .vc-pill .vc-sep, .vc-pill .vc-t { display: none !important; }
 .vc-pill .vc-ic { display: flex; align-items: center; flex: 0 0 auto; margin-right: 1px; }
