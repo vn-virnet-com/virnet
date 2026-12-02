@@ -11374,5 +11374,17 @@ window.addEventListener('focus', function () { if (el) window.__vnRefocus(); });
 document.addEventListener('visibilitychange', function () { if (el && !document.hidden) window.__vnRefocus(); });
 })();
 </script>
+<style id="vn-callchip-fix">
+/* arama etiketi: Ğ İ Ş Ç Ö Ü noktaları/çıkıntıları kesilmesin, isim dikeyde tam ortalansın, masaüstünde mobille aynı boyut */
+.vc-pill .vc-n, .vc-pill .vc-n.long { display: flex !important; align-items: center; justify-content: center; box-sizing: content-box !important; height: 1.5em; padding: 0.35em 0 !important; margin: -0.35em 0 !important; line-height: 1.5; overflow: visible; text-overflow: clip; }
+.vc-pill .vc-n > span, .vc-pill .vc-n.long > span { display: block; line-height: 1.5; flex: 0 0 auto; white-space: nowrap; }
+.vc-pill .vc-n:not(.long) { overflow: visible; }
+.vc-pill .vc-ic { align-self: center; }
+@media (min-width: 769px) {
+#strip-stack { --chip-h: 14.5px; }
+#strip-stack > #vc-pill { align-items: center; padding: 0 6px; }
+#strip-stack > #vc-pill .vc-n, #strip-stack > #vc-pill .vc-n.long { font-size: 11.5px; padding: 0.35em 0 !important; margin: -0.35em 0 !important; }
+}
+</style>
 </body>
 </html>
