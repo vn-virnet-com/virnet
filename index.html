@@ -4755,8 +4755,9 @@ const el = vcEnsure();
 vcSetName(el._n, vcLive.name || 'Arama');
 el._setP(0);
 vcRender();
+clearTimeout(el._outT); el.classList.remove('vc-out');
 el.classList.add('show');
-clearInterval(vcTick); vcTick = setInterval(vcRender, 250);
+clearInterval(vcTick);
 try { stripTopInsetSync(); } catch (e) {}
 }
 function vcStart(id, name) {
@@ -4913,7 +4914,17 @@ window.addEventListener('pagehide', vcStamp);
 document.addEventListener('visibilitychange', function () { if (document.hidden) vcStamp(); });
 function vcHideLive() {
 const el = document.getElementById('vc-pill');
-if (el) el.classList.remove('show');
+if (el) {
+const inBar = !!(el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('vs-lw'));
+if (inBar && el.classList.contains('show') && !el.classList.contains('vc-out')) {
+// durum çubuğunda: küçülerek kaybolur
+el.classList.add('vc-out');
+clearTimeout(el._outT);
+el._outT = setTimeout(function () { el.classList.remove('show'); el.classList.remove('vc-out'); try { stripTopInsetSync(); } catch (e) {} }, 300);
+return;
+}
+if (!el.classList.contains('vc-out')) el.classList.remove('show');
+}
 try { stripTopInsetSync(); } catch (e) {}
 }
 function vcFill(slot, sec) {
@@ -4938,8 +4949,9 @@ vcSizeSlot(slot, sec);
 let tries = 0;
 const go = () => {
 if (!slot.isConnected) { if (++tries < 30) setTimeout(go, 50); else { vcHideLive(); vcFill(slot, sec); } return; }
-vcFly(slot, live, sec);
+vcFill(slot, sec); slot.classList.add('land');
 };
+vcHideLive();
 setTimeout(go, 420);
 }
 function vcSizeSlot(slot, sec) {
@@ -5585,12 +5597,16 @@ if (recMR && recKbWas && !document.hidden && !messageInput.disabled && document.
 });
 const musPlaying = new Set();
 function recMusic(on) { try { const B = window.VNApp; if (!B || typeof B.recHold !== 'function') return; if (on) B.recHold(true); else if (!musPlaying.size) B.recHold(false); } catch (e) {} }
+let musOffT = null;
 function audMusic(el, on) {
 try {
 if (on) musPlaying.add(el); else musPlaying.delete(el);
+clearTimeout(musOffT);
 const B = window.VNApp; if (!B || recHeld) return;
-const want = musPlaying.size > 0;
-if (typeof B.audHold === 'function') B.audHold(want); else if (typeof B.recHold === 'function') B.recHold(want);
+const send = (w) => { if (typeof B.audHold === 'function') B.audHold(w); else if (typeof B.recHold === 'function') B.recHold(w); };
+if (musPlaying.size > 0) { send(true); return; }
+// Mesajlar arasi gecis / kisa duraklamalarda muzik her seferinde acilip kapanmasin
+musOffT = setTimeout(() => { if (musPlaying.size > 0 || recHeld) return; try { send(false); } catch (e) {} }, 600);
 } catch (e) {}
 }
 function relRecHold() { clearInterval(recGuard); recGuard = null; recHeld = false; recMusic(false); }
@@ -11299,6 +11315,11 @@ html #vn-sysbar .vs-lw > #vc-pill.show .vc-n,
 html #vn-sysbar .vs-lw > #vc-pill.show .vc-sep,
 html #vn-sysbar .vs-lw > #vc-pill.show .vc-t { font-size: 11.5px; font-weight: 700; line-height: 1; }
 html #vn-sysbar .vs-lw > #vc-pill.show .vc-n, html #vn-sysbar .vs-lw > #vc-pill.show .vc-n.long { padding: 4px 0; margin: -4px 0; }
+/* arama etiketi: süre görünmez, sadece isim */
+.vc-pill .vc-sep, .vc-pill .vc-t { display: none !important; }
+/* arama bitince durum çubuğundaki etiket küçülüp kaybolur */
+@keyframes vcOut { from { opacity: 1; transform: scale(1); max-width: 240px; } to { opacity: 0; transform: scale(.3); max-width: 0; padding-left: 0; padding-right: 0; } }
+html #vn-sysbar .vs-lw > #vc-pill.show.vc-out { animation: vcOut .28s cubic-bezier(.3,.8,.25,1) forwards; pointer-events: none; overflow: hidden; }
 </style>
 <script>
 (function vnShadeIme() {
@@ -11308,6 +11329,7 @@ function stop() { el = null; first = false; armed = false; window.__vnShadeOwn =
 window.__vnShadeOpen = function () {
 var a = document.activeElement;
 el = editable(a) ? a : null; first = true; armed = false;
+try { if (window.VNApp && typeof window.VNApp.kbWas === 'function') window.VNApp.kbWas(!!el); } catch (e) {}
 window.__vnShadeOwn = !!el;
 clearTimeout(off); off = setTimeout(stop, 600000);
 };
@@ -11326,6 +11348,8 @@ if (first || !had) { first = false; if (window.VNApp && typeof window.VNApp.show
 };
 window.__vnShadeEnd = function () { stop(); };
 document.addEventListener('touchstart', function () { if (el && armed) stop(); }, true);
+window.addEventListener('focus', function () { if (el) window.__vnRefocus(); });
+document.addEventListener('visibilitychange', function () { if (el && !document.hidden) window.__vnRefocus(); });
 })();
 </script>
 </body>
