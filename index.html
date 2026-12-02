@@ -5583,7 +5583,16 @@ setTimeout(() => {
 if (recMR && recKbWas && !document.hidden && !messageInput.disabled && document.activeElement !== messageInput) { try { messageInput.focus({ preventScroll: true }); } catch (e) {} }
 }, 0);
 });
-function recMusic(on) { try { if (window.VNApp && typeof window.VNApp.recHold === 'function') window.VNApp.recHold(!!on); } catch (e) {} }
+const musPlaying = new Set();
+function recMusic(on) { try { const B = window.VNApp; if (!B || typeof B.recHold !== 'function') return; if (on) B.recHold(true); else if (!musPlaying.size) B.recHold(false); } catch (e) {} }
+function audMusic(el, on) {
+try {
+if (on) musPlaying.add(el); else musPlaying.delete(el);
+const B = window.VNApp; if (!B || recHeld) return;
+const want = musPlaying.size > 0;
+if (typeof B.audHold === 'function') B.audHold(want); else if (typeof B.recHold === 'function') B.recHold(want);
+} catch (e) {}
+}
 function relRecHold() { clearInterval(recGuard); recGuard = null; recHeld = false; recMusic(false); }
 function recGuardStart() {
 clearInterval(recGuard);
@@ -5798,7 +5807,9 @@ el.addEventListener('play', () => {
 if (recMR || recHeld) { try { el.pause(); } catch (e) {} return; }
 if (curAud && curAud !== el) { try { curAud.pause(); } catch (e) {} }
 curAud = el;
+audMusic(el, true);
 });
+['pause', 'ended', 'error', 'abort', 'emptied'].forEach((ev) => el.addEventListener(ev, () => audMusic(el, false)));
 }
 let audRate = (lsGet('audRate') === '1.5') ? 1.5 : 1;
 const audSpdSet = new Set();
@@ -10688,7 +10699,7 @@ cal.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 bar.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.vs-c, .vs-n, .vs-m')) e.preventDefault(); }, true);
 bar.addEventListener('click', function (e) {
 var mb = e.target.closest ? e.target.closest('.vs-m') : null;
-if (mb) { e.stopPropagation(); try { if (V && typeof V.openShade === 'function') V.openShade(); } catch (er) {} return; }
+if (mb) { e.stopPropagation(); try { if (window.__vnShadeOpen) window.__vnShadeOpen(); } catch (er) {} try { if (V && typeof V.openShade === 'function') V.openShade(); } catch (er) {} return; }
 var nb = e.target.closest ? e.target.closest('.vs-n') : null;
 if (nb) { e.stopPropagation(); if (nt.classList.contains('show')) ntClose(); else ntOpen(); return; }
 var c = e.target.closest ? e.target.closest('.vs-c') : null;
@@ -10905,6 +10916,7 @@ if (editable(el)) { last = el; at = Date.now(); hid = !!document.hidden; }
 }, false);
 function back() {
 var el = last; last = null;
+if (window.__vnShadeOwn) return;
 if (!el || hid || document.hidden || Date.now() - at > 30000 || !el.isConnected || !editable(el)) return;
 if (document.documentElement.classList.contains('pin-locked')) return;
 var cv = document.getElementById('privacy-cover'); if (cv && cv.classList.contains('show')) return;
@@ -11274,5 +11286,47 @@ else start();
 .dm-row.sel:has(.dm-name.pinned) { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
 }
 </style>
+<style id="vn-callchip">
+/* durum çubuğundaki arama etiketi: takvim etiketinin (.vs-c) kutusuyla birebir aynı ölçü ve köşe; renk koyu yeşil kalır */
+html #vn-sysbar .vs-lw > #vc-pill.show {
+height: auto; min-height: 0; box-sizing: border-box; align-self: center;
+margin: 0; padding: 1.5px 6px; border: 0; border-radius: 6px;
+background: none; box-shadow: none; text-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+font-size: 11.5px; font-weight: 700; line-height: 1;
+}
+html #vn-sysbar .vs-lw > #vc-pill.show > .vc-fx { border-radius: 6px; }
+html #vn-sysbar .vs-lw > #vc-pill.show .vc-n,
+html #vn-sysbar .vs-lw > #vc-pill.show .vc-sep,
+html #vn-sysbar .vs-lw > #vc-pill.show .vc-t { font-size: 11.5px; font-weight: 700; line-height: 1; }
+html #vn-sysbar .vs-lw > #vc-pill.show .vc-n, html #vn-sysbar .vs-lw > #vc-pill.show .vc-n.long { padding: 4px 0; margin: -4px 0; }
+</style>
+<script>
+(function vnShadeIme() {
+var el = null, first = false, armed = false, off = null;
+function editable(e) { return !!e && (e.tagName === 'TEXTAREA' || e.tagName === 'INPUT' || e.isContentEditable) && !e.disabled && !e.readOnly; }
+function stop() { el = null; first = false; armed = false; window.__vnShadeOwn = false; clearTimeout(off); }
+window.__vnShadeOpen = function () {
+var a = document.activeElement;
+el = editable(a) ? a : null; first = true; armed = false;
+window.__vnShadeOwn = !!el;
+clearTimeout(off); off = setTimeout(stop, 600000);
+};
+window.__vnRefocus = function () {
+try {
+if (!el || !el.isConnected || document.hidden) return;
+var cv = document.getElementById('privacy-cover');
+if (document.documentElement.classList.contains('pin-locked') || (cv && cv.classList.contains('show'))) { stop(); return; }
+armed = true;
+var a = document.activeElement;
+if (a !== el && editable(a)) { stop(); return; }
+var had = (a === el);
+if (!had) { try { el.focus({ preventScroll: true }); } catch (e) {} }
+if (first || !had) { first = false; if (window.VNApp && typeof window.VNApp.showIme === 'function') window.VNApp.showIme(); }
+} catch (e) {}
+};
+window.__vnShadeEnd = function () { stop(); };
+document.addEventListener('touchstart', function () { if (el && armed) stop(); }, true);
+})();
+</script>
 </body>
 </html>
