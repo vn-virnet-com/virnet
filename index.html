@@ -4715,7 +4715,7 @@ function vcBuildPill(cls, id) {
 const el = document.createElement('div');
 el.className = 'vc-pill' + (cls ? ' ' + cls : '');
 if (id) el.id = id;
-el.innerHTML = '<span class="vc-fx vc-g"><i></i><i></i></span><span class="vc-fx vc-r"><i></i><i></i></span><span class="vc-n"></span><span class="vc-sep">\u2022</span><span class="vc-t"></span>';
+el.innerHTML = '<span class="vc-fx vc-g"><i></i><i></i></span><span class="vc-fx vc-r"><i></i><i></i></span>' + (id ? '<span class="vc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>' : '') + '<span class="vc-n"></span><span class="vc-sep">\u2022</span><span class="vc-t"></span>';
 el._g = el.querySelector('.vc-g');
 el._r = el.querySelector('.vc-r');
 el._n = el.querySelector('.vc-n'); el._t = el.querySelector('.vc-t');
@@ -11317,6 +11317,8 @@ html #vn-sysbar .vs-lw > #vc-pill.show .vc-t { font-size: 11.5px; font-weight: 7
 html #vn-sysbar .vs-lw > #vc-pill.show .vc-n, html #vn-sysbar .vs-lw > #vc-pill.show .vc-n.long { padding: 4px 0; margin: -4px 0; }
 /* arama etiketi: süre görünmez, sadece isim */
 .vc-pill .vc-sep, .vc-pill .vc-t { display: none !important; }
+.vc-pill .vc-ic { display: flex; align-items: center; flex: 0 0 auto; margin-right: 1px; }
+.vc-pill .vc-ic svg, html #vn-sysbar .vc-pill .vc-ic svg { display: block; width: 10px; height: 10px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 /* arama bitince durum çubuğundaki etiket küçülüp kaybolur */
 @keyframes vcOut { from { opacity: 1; transform: scale(1); max-width: 240px; } to { opacity: 0; transform: scale(.3); max-width: 0; padding-left: 0; padding-right: 0; } }
 html #vn-sysbar .vs-lw > #vc-pill.show.vc-out { animation: vcOut .28s cubic-bezier(.3,.8,.25,1) forwards; pointer-events: none; overflow: hidden; }
@@ -11325,10 +11327,10 @@ html #vn-sysbar .vs-lw > #vc-pill.show.vc-out { animation: vcOut .28s cubic-bezi
 (function vnShadeIme() {
 var el = null, first = false, armed = false, off = null;
 function editable(e) { return !!e && (e.tagName === 'TEXTAREA' || e.tagName === 'INPUT' || e.isContentEditable) && !e.disabled && !e.readOnly; }
-function stop() { el = null; first = false; armed = false; window.__vnShadeOwn = false; clearTimeout(off); }
+function stop() { el = null; first = false; armed = false; window.__vnShadeOwn = false; clearTimeout(off); try { if (window.VNApp && typeof window.VNApp.shadeDone === 'function') window.VNApp.shadeDone(); } catch (e) {} }
 window.__vnShadeOpen = function () {
 var a = document.activeElement;
-el = editable(a) ? a : null; first = true; armed = false;
+el = editable(a) ? a : null; first = true; armed = true;
 try { if (window.VNApp && typeof window.VNApp.kbWas === 'function') window.VNApp.kbWas(!!el); } catch (e) {}
 window.__vnShadeOwn = !!el;
 clearTimeout(off); off = setTimeout(stop, 600000);
@@ -11338,7 +11340,6 @@ try {
 if (!el || !el.isConnected || document.hidden) return;
 var cv = document.getElementById('privacy-cover');
 if (document.documentElement.classList.contains('pin-locked') || (cv && cv.classList.contains('show'))) { stop(); return; }
-armed = true;
 var a = document.activeElement;
 if (a !== el && editable(a)) { stop(); return; }
 var had = (a === el);
@@ -11347,7 +11348,7 @@ if (first || !had) { first = false; if (window.VNApp && typeof window.VNApp.show
 } catch (e) {}
 };
 window.__vnShadeEnd = function () { stop(); };
-document.addEventListener('touchstart', function () { if (el && armed) stop(); }, true);
+['touchstart', 'pointerdown', 'mousedown'].forEach(function (ev) { document.addEventListener(ev, function () { if (el && armed) stop(); }, true); });
 window.addEventListener('focus', function () { if (el) window.__vnRefocus(); });
 document.addEventListener('visibilitychange', function () { if (el && !document.hidden) window.__vnRefocus(); });
 })();
