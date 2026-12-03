@@ -4067,7 +4067,7 @@ const body = el.querySelector('.msg-body');
 if (rn.finalNick !== '') {
 const hdr = buildHdrRow(rn.finalNick, el.id);
 el._hdr = hdr;
-{ const hb = el._bubble || el; const rc = hb.querySelector(':scope > .reply-container'); hb.insertBefore(hdr, rc ? rc.nextSibling : hb.firstChild); }
+{ const hb = el._bubble || el; const rc = hb.querySelector(':scope > .reply-container'); const gl = hb.querySelector(':scope > .g-lab'); hb.insertBefore(hdr, rc ? rc.nextSibling : (gl ? gl.nextSibling : hb.firstChild)); }
 }
 growBubble(el._bubble, () => {
 if (body) setBodyContent(body, text);
@@ -7707,6 +7707,7 @@ if (rq.length) { box.appendChild(mkSep('Gelen İstek')); rq.forEach((c) => { box
 const ol = outList();
 if (ol.length) { box.appendChild(mkSep('Giden İstek')); ol.forEach((c) => { box.appendChild(mkOut(c)); }); }
 try { syncBar(); } catch (e) {}
+try { spkRefresh(); } catch (e) {}
 setCounts();
 applyFilter();
 }
@@ -7950,6 +7951,7 @@ try { n = String(pfData.disp || pfData.real || pfData.user || '').trim(); } catc
 try { p = pfPhoto.d || ''; } catch (e) {}
 return { n: n || 'Adsız', p: p };
 }
+const SV_GA = '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 const SV_GX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="11" x2="23" y2="11"/></svg>';
 const memEl = document.createElement('div'); memEl.id = 'dm-pf-mem';
 pf.querySelector('#dm-pf-main').appendChild(memEl);
@@ -7973,23 +7975,85 @@ const own = on && gOwn(c);
 pf.classList.toggle('gedit', own);
 pf.classList.toggle('gdel', own);
 pf.classList.toggle('gleave', on && !own && thirdCanSend());
-if (!on) { memEl.style.display = 'none'; memEl.textContent = ''; return; }
+if (!on) { memEl.style.display = 'none'; memEl.textContent = ''; try { gAddClose(); } catch (e) {} return; }
 const ms = gMembers(c), me = gSelf();
 memEl.style.display = 'block'; memEl.textContent = '';
-const h = document.createElement('div'); h.className = 'gm-h'; h.textContent = 'Üyeler · ' + (ms.length + 1) + '/5';
+const h = document.createElement('div'); h.className = 'gm-h';
+const ht = document.createElement('span'); ht.textContent = 'Üyeler · ' + (ms.length + 1) + '/5'; h.appendChild(ht);
+if (own && ms.length + 1 < 5) { const ad = document.createElement('button'); ad.type = 'button'; ad.className = 'gm-add'; ad.setAttribute('aria-label', 'Gruba kişi ekle'); ad.title = 'Gruba kişi ekle'; ad.innerHTML = SV_GA; h.appendChild(ad); }
 memEl.appendChild(h);
 memEl.appendChild(gMemRow({ n: me.n, p: me.p, o: 1 }, '', false));
-ms.forEach((m) => { memEl.appendChild(gMemRow(m, m.id, notifCanSend())); });
+ms.forEach((m) => { memEl.appendChild(gMemRow(m, m.id, own)); });
 }
 memEl.addEventListener('click', (e) => {
 const b = e.target.closest && e.target.closest('.gm-x'); if (!b) return;
-const c = curChat(); if (!c || !c.g || !notifCanSend()) return;
+const c = curChat(); if (!c || !c.g || !gOwn(c)) return;
 const i = list.findIndex((x) => x.id === c.id && !x.d); if (i < 0) return;
 const o = list[i], gm = (o.gm || []).filter((k) => k !== b.dataset.id);
 if (gm.length === (o.gm || []).length) return;
-list[i] = Object.assign({}, o, { gm: gm, rev: Math.max(Date.now(), o.rev + 1) });
-changed(); paintCur(); try { spkPaint(); } catch (e) {}
+const nx = Object.assign({}, o, { gm: gm, rev: Math.max(Date.now(), o.rev + 1) });
+if (gMembers(nx).length + 1 <= 2) {
+list[i] = { id: o.id, n: o.n, p: '', ts: o.ts, rev: Math.max(Date.now(), o.rev + 1), d: 1 };
+closeAll(); purge(); changed();
+return;
+}
+list[i] = nx;
+changed(); paintCur(); try { spkRefresh(); } catch (e) {}
 });
+function gAddCands(c) {
+const me = gSelf(), ms = gMembers(c);
+const same = (a, b) => a.n === b.n && (a.p || '') === (b.p || '');
+const taken = [me].concat(ms), out = [];
+list.forEach((x) => {
+if (x.d || x.q || x.ai || x.g || isLocked(x)) return;
+if ((c.gm || []).indexOf(x.id) >= 0) return;
+if (taken.some((t) => same(t, x)) || out.some((t) => same(t, x))) return;
+out.push(x);
+});
+return out.sort((a, b) => a.n.localeCompare(b.n, 'tr'));
+}
+const gAddMenu = document.createElement('div'); gAddMenu.id = 'dm-gadd-menu';
+try { document.body.appendChild(gAddMenu); } catch (e) {}
+function gAddClose() { gAddMenu.classList.remove('show'); }
+function gAddFill(c) {
+gAddMenu.textContent = '';
+const cs = gAddCands(c);
+if (!cs.length) { const e = document.createElement('div'); e.className = 'gadd-empty'; e.textContent = 'Eklenebilecek kişi yok'; gAddMenu.appendChild(e); return; }
+cs.forEach((x) => {
+const r = document.createElement('div'); r.className = 'spk-row'; r.dataset.id = x.id;
+const a = document.createElement('div'); a.className = 'spk-av'; gFace(a, { p: x.p, g: 0 }, (Array.from(x.n)[0] || '?').toUpperCase());
+const t = document.createElement('div'); t.className = 'spk-nm'; t.textContent = x.n;
+r.appendChild(a); r.appendChild(t); gAddMenu.appendChild(r);
+});
+}
+function gAddRefresh() {
+if (!gAddMenu.classList.contains('show')) return;
+const c = curChat();
+if (!c || !c.g || !gOwn(c) || gMembers(c).length + 1 >= 5 || !pf.classList.contains('show')) { gAddClose(); return; }
+gAddFill(c);
+}
+memEl.addEventListener('click', (e) => {
+const b = e.target.closest && e.target.closest('.gm-add'); if (!b) return;
+const c = curChat(); if (!c || !c.g || !gOwn(c) || gMembers(c).length + 1 >= 5) return;
+if (gAddMenu.classList.contains('show')) { gAddClose(); return; }
+gAddFill(c);
+const r = b.getBoundingClientRect();
+gAddMenu.style.top = (r.bottom + 6) + 'px'; gAddMenu.style.right = Math.max(8, window.innerWidth - r.right) + 'px'; gAddMenu.style.left = 'auto';
+gAddMenu.classList.add('show');
+});
+gAddMenu.addEventListener('pointerdown', (e) => { if (e.cancelable) e.preventDefault(); });
+gAddMenu.addEventListener('click', (e) => {
+const r = e.target.closest && e.target.closest('.spk-row'); if (!r) return;
+const c = curChat(); if (!c || !c.g || !gOwn(c)) { gAddClose(); return; }
+const i = list.findIndex((x) => x.id === c.id && !x.d); if (i < 0) return;
+const o = list[i], id = r.dataset.id;
+if (gMembers(o).length + 1 >= 5 || !gAddCands(o).some((x) => x.id === id)) { gAddRefresh(); return; }
+const gm = (o.gm || []).filter((k) => gMembers({ gm: [k] }).length).concat([id]);
+list[i] = Object.assign({}, o, { gm: gm, rev: Math.max(Date.now(), o.rev + 1) });
+gAddClose();
+changed(); paintCur(); try { spkRefresh(); } catch (er) {}
+});
+document.addEventListener('pointerdown', (e) => { if (gAddMenu.classList.contains('show') && !(e.target.closest && (e.target.closest('#dm-gadd-menu') || e.target.closest('.gm-add')))) gAddClose(); }, true);
 /* Grup: konuşan kişi seçici + mesaj üstü mini etiket */
 const gSpk = {};
 function gCur() { const c = ctxId ? list.find((x) => x.id === ctxId && !x.d) : null; return (c && c.g) ? c : null; }
@@ -8020,8 +8084,8 @@ if (pr && pr.dataset.gk === key) return;
 const l = document.createElement('div'); l.className = 'g-lab';
 const a = document.createElement('i'); a.className = 'g-lab-av'; gFace(a, { p: o.p, g: 0 }, (Array.from(o.n)[0] || '?').toUpperCase());
 const t = document.createElement('span'); t.textContent = o.n;
-if (own) { l.appendChild(t); l.appendChild(a); } else { l.appendChild(a); l.appendChild(t); }
-m.insertBefore(l, m.firstChild);
+if (own) { l.classList.add('own'); l.appendChild(t); l.appendChild(a); } else { l.appendChild(a); l.appendChild(t); }
+const bb = m._bubble || m; bb.insertBefore(l, bb.firstChild);
 };
 const spk = document.createElement('div'); spk.id = 'dm-spk'; spk.setAttribute('role', 'button'); spk.setAttribute('aria-label', 'Kim olarak yaz'); spk.title = 'Kim olarak yaz';
 const spkMenu = document.createElement('div'); spkMenu.id = 'dm-spk-menu';
@@ -8036,9 +8100,7 @@ gFace(spk, { p: o.p, g: 0 }, (Array.from(o.n)[0] || '?').toUpperCase());
 }
 window.__gSpkPaint = spkPaint;
 spk.addEventListener('pointerdown', (e) => { if (e.cancelable) e.preventDefault(); });
-spk.addEventListener('click', () => {
-const c = gCur(); if (!c || !notifCanSend()) return;
-if (spkMenu.classList.contains('show')) { spkClose(); return; }
+function spkFill(c) {
 spkMenu.textContent = '';
 const cur = gSpkKey(c);
 gOpts(c).forEach((o) => {
@@ -8047,6 +8109,19 @@ const a = document.createElement('div'); a.className = 'spk-av'; gFace(a, { p: o
 const t = document.createElement('div'); t.className = 'spk-nm'; t.textContent = o.n;
 r.appendChild(a); r.appendChild(t); spkMenu.appendChild(r);
 });
+}
+function spkRefresh() {
+try { gAddRefresh(); } catch (e) {}
+const c = gCur();
+if (!c || !notifCanSend()) { spkClose(); return; }
+spkPaint();
+if (spkMenu.classList.contains('show')) spkFill(c);
+}
+window.__gSpkRefresh = spkRefresh;
+spk.addEventListener('click', () => {
+const c = gCur(); if (!c || !notifCanSend()) return;
+if (spkMenu.classList.contains('show')) { spkClose(); return; }
+spkFill(c);
 const b = spk.getBoundingClientRect();
 spkMenu.style.left = Math.max(8, b.left) + 'px'; spkMenu.style.bottom = (window.innerHeight - b.top + 8) + 'px';
 spkMenu.classList.add('show');
@@ -11860,7 +11935,7 @@ body:not(.lv-admin) .dm-tabs { display: none; }
 #dm-pf-leave svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #dm-pf-leave.armed { background: var(--bad); border-color: var(--bad); color: #fff; }
 #dm-pf-mem { display: none; flex: 0 0 auto; width: 100%; max-width: 420px; box-sizing: border-box; background: var(--c-111); border: 1px solid var(--c-33); border-radius: var(--r-lg); padding: 6px 4px; }
-.gm-h { padding: 8px 12px 6px; font-size: 12px; font-weight: 600; letter-spacing: .3px; color: var(--c-88); }
+.gm-h { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 6px; font-size: 12px; font-weight: 600; letter-spacing: .3px; color: var(--c-88); }
 .gm-row { display: flex; align-items: center; gap: 12px; padding: 7px 12px; }
 .gm-av { position: relative; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: var(--on-accent); background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--c-000))); background-size: cover; background-position: center; background-repeat: no-repeat; }
 .gm-st { position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: #3ba55d; border: 2.5px solid var(--c-111); }
@@ -11870,9 +11945,15 @@ body:not(.lv-admin) .dm-tabs { display: none; }
 .gm-n { font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--c-fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gm-s { font-size: 12px; font-weight: 300; line-height: 1.25; color: var(--c-88); }
 .gm-x { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid var(--c-33); background: var(--c-1a); color: var(--bad); display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.gm-add { flex: 0 0 auto; width: 30px; height: 30px; margin: -4px 0; padding: 0; border-radius: 50%; border: 1px solid var(--c-33); background: var(--c-1a); color: var(--accent); display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.gm-add svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#dm-gadd-menu { display: none; position: fixed; z-index: 60; min-width: 180px; max-width: min(280px, calc(100vw - 16px)); max-height: 40vh; overflow-y: auto; box-sizing: border-box; padding: 4px; background: var(--c-111); border: 1px solid var(--c-33); border-radius: var(--r-lg); box-shadow: 0 8px 24px rgba(var(--sh),0.5); font-family: 'Lexend', sans-serif; scrollbar-width: none; }
+#dm-gadd-menu.show { display: block; }
+.gadd-empty { padding: 10px 12px; font-size: 13px; font-weight: 300; color: var(--c-88); }
 .gm-x svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 #dm-pf.grp #dm-lights i { top: 124px; }
-.g-lab { display: flex; align-items: flex-end; gap: 4px; max-width: 100%; box-sizing: border-box; margin: 0 4px 2px; font-family: 'Lexend', sans-serif; font-size: 10px; line-height: 1; font-weight: 600; color: var(--c-88); }
+.g-lab { display: flex; align-items: center; gap: 5px; max-width: 100%; box-sizing: border-box; margin: 1px 0 4px; font-family: 'Lexend', sans-serif; font-size: 10px; line-height: 1; font-weight: 600; color: var(--c-88); }
+.g-lab.own { justify-content: flex-end; }
 .g-lab-av { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 10px; font-weight: 700; color: var(--on-accent); background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--c-000))); background-size: cover; background-position: center; background-repeat: no-repeat; }
 .g-lab span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #dm-spk { display: none; flex: 0 0 auto; width: 36px; height: 36px; margin: calc((var(--cmp-h) - 36px) / 2) 0 0 8px; border-radius: 50%; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: var(--on-accent); background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--c-000))); background-size: cover; background-position: center; background-repeat: no-repeat; box-shadow: 0 0 0 2px var(--c-33); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
