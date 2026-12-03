@@ -3372,6 +3372,7 @@ if (data.type === 'delete') { receiveDelete(data); return; }
 if (data.type === 'edit') { receiveEdit(data); return; }
 if (data.type === 'react') { receiveReact(data); return; }
 if (data.type === 'unreact') { receiveUnreact(data); return; }
+if (data.type === 'gnote') { try { if (window.__gNote) window.__gNote(data.text, data.id); } catch (e) {} return; }
 if (data.type === 'once-opened') {
 const oel = typeof data.msgId === 'string' ? document.getElementById(data.msgId) : null;
 if (oel && oel.classList.contains('own-msg') && oel.dataset.once === '1') {
@@ -6373,6 +6374,7 @@ if (stickToBottom) chatArea.scrollTop = chatArea.scrollHeight;
 updateScrollBtn();
 }
 function addReaction(id, kind) {
+if (window.__gActive && window.__gActive()) return;
 const el = document.getElementById(id);
 if (!el || el.dataset.callcard === '1' || el.classList.contains('own-msg') || el._reaction || HEART_KINDS.indexOf(kind) === -1) return;
 if (!isConnected()) { setStatus('Bağlı değil, tepki gönderilmedi', false); return; }
@@ -6387,6 +6389,7 @@ try { conn.send({ type: 'unreact', msgId: id }); } catch (e) {}
 setReaction(el, null);
 }
 function receiveReact(d) {
+if (window.__gActive && window.__gActive()) return;
 if (!d || typeof d.msgId !== 'string' || HEART_KINDS.indexOf(d.kind) === -1) return;
 const el = document.getElementById(d.msgId);
 if (!el || el.dataset.callcard === '1' || !el.classList.contains('own-msg') || el._reaction) return;
@@ -6398,6 +6401,27 @@ const el = document.getElementById(d.msgId);
 if (!el || !el.classList.contains('own-msg') || !el._reaction || el._reaction.mine) return;
 setReaction(el, null);
 }
+
+window.__gNote = function (text, nid) {
+if (typeof text !== 'string') return;
+text = text.replace(/\s+/g, ' ').trim().slice(0, 120);
+if (!text) return;
+const key = (typeof nid === 'string' && /^[a-z0-9]{1,24}$/i.test(nid)) ? nid : '';
+if (key && chatArea.querySelector('.g-note[data-nid="' + key + '"]')) return;
+const n = document.createElement('div');
+n.className = 'g-note'; if (key) n.dataset.nid = key;
+const sp = document.createElement('span'); sp.textContent = text; n.appendChild(sp);
+chatArea.appendChild(n);
+if (liveEl && liveEl.isConnected) chatArea.appendChild(liveEl);
+if (typingMsgEl && typingMsgEl.isConnected) chatArea.appendChild(typingMsgEl);
+if (stickToBottom) { chatArea.scrollTop = chatArea.scrollHeight; requestAnimationFrame(() => { chatArea.scrollTop = chatArea.scrollHeight; updateScrollBtn(); }); }
+};
+window.__gNoteSend = function (gid, text) {
+if (typeof gid !== 'string' || !gid) return;
+const nid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+try { if (window.__dmWith) window.__dmWith(gid, () => window.__gNote(text, nid)); } catch (e) {}
+try { if (isConnected()) conn.send({ type: 'gnote', dm: gid, id: nid, text: text }); } catch (e) {}
+};
 function findLastEditableOwn() {
 const msgs = chatArea.getElementsByClassName('msg');
 for (let i = msgs.length - 1; i >= 0; i--) {
@@ -7385,7 +7409,7 @@ if (!badgeOn && !reqNew) return false;
 let n = 0; for (const k in unread) { if (k !== ctxId) n += unread[k]; }
 return (n > 0 || reqNew) && (isMobileLayout() ? view === 'chat' : true);
 };
-const CTX_T = { image: 1, audio: 1, delete: 1, edit: 1, react: 1, unreact: 1, 'msg-ack': 1, 'once-opened': 1, 'aud-played': 1, 'img-ack': 1, 'img-start': 1, live: 1, 'live-stop': 1, typing: 1, 'typing-stop': 1, rec: 1, 'rec-stop': 1 };
+const CTX_T = { gnote: 1, image: 1, audio: 1, delete: 1, edit: 1, react: 1, unreact: 1, 'msg-ack': 1, 'once-opened': 1, 'aud-played': 1, 'img-ack': 1, 'img-start': 1, live: 1, 'live-stop': 1, typing: 1, 'typing-stop': 1, rec: 1, 'rec-stop': 1 };
 const CTX_DROP = { live: 1, 'live-stop': 1, typing: 1, 'typing-stop': 1, rec: 1, 'rec-stop': 1, 'img-start': 1 };
 function isCtxMsg(d) { return !!d && typeof d === 'object' && (d.type === undefined ? typeof d.text === 'string' : !!CTX_T[d.type]); }
 window.__dmCtx = function () { return ctxId; };
@@ -7991,6 +8015,8 @@ const c = curChat(); if (!c || !c.g || !gOwn(c)) return;
 const i = list.findIndex((x) => x.id === c.id && !x.d); if (i < 0) return;
 const o = list[i], gm = (o.gm || []).filter((k) => k !== b.dataset.id);
 if (gm.length === (o.gm || []).length) return;
+const rmM = list.find((x) => x.id === b.dataset.id && !x.d), rmName = rmM ? String(rmM.n || '').trim() : '';
+const rmTxt = rmName ? (rmName + (notifCanSend() ? ' gruptan ayrıldı' : ' gruptan çıkartıldı')) : '';
 const nx = Object.assign({}, o, { gm: gm, rev: Math.max(Date.now(), o.rev + 1) });
 if (gMembers(nx).length + 1 <= 2) {
 list[i] = { id: o.id, n: o.n, p: '', ts: o.ts, rev: Math.max(Date.now(), o.rev + 1), d: 1 };
@@ -7999,6 +8025,7 @@ return;
 }
 list[i] = nx;
 changed(); paintCur(); try { spkRefresh(); } catch (e) {}
+if (rmTxt) { try { window.__gNoteSend(o.id, rmTxt); } catch (e) {} }
 });
 function gAddCands(c) {
 const me = gSelf(), ms = gMembers(c);
@@ -8069,6 +8096,7 @@ const k = gSpk[c.id];
 if (k === '' || (typeof k === 'string' && gMembers(c).some((m) => m.id === k))) return k;
 const f = gMembers(c)[0]; return f ? f.id : '';
 }
+window.__gActive = function () { return !!gCur(); };
 window.__gKey = function () { const c = gCur(); return c ? gSpkKey(c) : null; };
 window.__gSpkName = function () { const c = gCur(); if (!c || !notifCanSend()) return ''; const o = gOptBy(c, gSpkKey(c)); return o ? o.n : ''; };
 window.__gLabel = function (m, own) {
@@ -8332,7 +8360,7 @@ const pc = document.getElementById('pane-chat'), cw = document.getElementById('c
 if (!isMobileLayout() && pc && cw && cw.parentNode === pc) { if (barEl.parentNode !== pc || barEl.nextSibling !== cw) pc.insertBefore(barEl, cw); }
 else if (barEl.parentNode !== panes.parentNode || barEl.nextSibling !== panes) panes.parentNode.insertBefore(barEl, panes);
 }
-function syncBarVis() { try { if (window.__gSpkPaint) window.__gSpkPaint(); } catch (e) {} placeBar(); document.body.classList.toggle('dm-bar-on', barShown());
+function syncBarVis() { try { if (window.__gSpkPaint) window.__gSpkPaint(); } catch (e) {} try { document.body.classList.toggle('g-chat', !!gCur()); } catch (e) {} placeBar(); document.body.classList.toggle('dm-bar-on', barShown());
 try { document.body.classList.toggle('dm-hide-tabs', !!ctxId && isMobileLayout() && view === 'chat'); } catch (e) {}
 if (!ctxId && (!isMobileLayout() || view === 'chat')) mainUnread = false;
 if (barEl) { const bb = barEl.querySelector('#dm-bar-back'); if (bb) bb.classList.toggle('alert', !!ctxId && (mainUnread || reqNew || Object.keys(unread).some((k) => k !== ctxId && unread[k] > 0))); } if (barShown() && unread[ctxId]) { unread[ctxId] = 0; setCounts(); try { updateBadges(); } catch (e) {} } }
@@ -10707,6 +10735,7 @@ wrap.style.maxWidth = Math.min(innerW * 0.78, 720) + 'px';
 return wrap;
 }
 function canOpen(m) {
+if (window.__gActive && window.__gActive()) return false;
 return !!m && !m.classList.contains('own-msg') && !!m._bubble && !!m._slot && !m._deleting &&
 !m.classList.contains('deleting') && !m.classList.contains('typing-msg') && !m.classList.contains('live-msg');
 }
@@ -11952,6 +11981,8 @@ body:not(.lv-admin) .dm-tabs { display: none; }
 .gadd-empty { padding: 10px 12px; font-size: 13px; font-weight: 300; color: var(--c-88); }
 .gm-x svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 #dm-pf.grp #dm-lights i { top: 124px; }
+.g-note { flex: 0 0 auto; align-self: center; max-width: 86%; box-sizing: border-box; margin: 8px 0; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--c-33); background: color-mix(in srgb, var(--c-fff) 7%, transparent); font-family: 'Lexend', sans-serif; font-size: 11px; line-height: 1.3; font-weight: 500; text-align: center; color: var(--c-cc); -webkit-user-select: none; user-select: none; pointer-events: none; }
+body.g-chat .react-slot, body.g-chat .react-add, body.g-chat .react-pick { display: none !important; }
 .g-lab { display: flex; align-items: center; gap: 5px; max-width: 100%; box-sizing: border-box; margin: 1px 0 4px; font-family: 'Lexend', sans-serif; font-size: 10px; line-height: 1; font-weight: 600; color: var(--c-88); }
 .g-lab.own { justify-content: flex-end; }
 .g-lab-av { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 10px; font-weight: 700; color: var(--on-accent); background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--c-000))); background-size: cover; background-position: center; background-repeat: no-repeat; }
