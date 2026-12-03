@@ -7991,8 +7991,8 @@ gFace(a, { p: m.p, g: 0 }, (Array.from(m.n)[0] || '?').toUpperCase());
 if (!m.x) { const st = document.createElement('i'); st.className = 'gm-st' + (m.o === 0 ? ' off' : (m.o === 2 ? ' idle' : '')); a.appendChild(st); }
 const t = document.createElement('div'); t.className = 'gm-t';
 const n = document.createElement('div'); n.className = 'gm-n'; n.textContent = m.n;
-const s = document.createElement('div'); s.className = 'gm-s'; s.textContent = m.x ? 'Gruba özel' : (m.o === 0 ? 'Çevrimdışı' : (m.o === 2 ? 'Boşta' : 'Çevrimiçi'));
-t.appendChild(n); t.appendChild(s); r.appendChild(a); r.appendChild(t);
+const s = document.createElement('div'); s.className = 'gm-s'; s.textContent = m.o === 0 ? 'Çevrimdışı' : (m.o === 2 ? 'Boşta' : 'Çevrimiçi');
+t.appendChild(n); if (!m.x) t.appendChild(s); r.appendChild(a); r.appendChild(t);
 if (can && id) { const x = document.createElement('button'); x.type = 'button'; x.className = 'gm-x'; x.dataset.id = id; x.setAttribute('aria-label', 'Gruptan çıkar'); x.title = 'Gruptan çıkar'; x.innerHTML = SV_GX; r.appendChild(x); }
 return r;
 }
@@ -8049,7 +8049,7 @@ function gAddClose() { gAddMenu.classList.remove('show'); }
 function gAddFill(c) {
 gAddMenu.textContent = '';
 const cs = gAddCands(c);
-{ const r = document.createElement('div'); r.className = 'spk-row gadd-new'; r.dataset.nw = '1';
+if (notifCanSend()) { const r = document.createElement('div'); r.className = 'spk-row gadd-new'; r.dataset.nw = '1';
 const a = document.createElement('div'); a.className = 'spk-av'; a.innerHTML = SV_GA;
 const t = document.createElement('div'); t.className = 'spk-nm'; t.textContent = 'Yeni kişi (sadece grupta)';
 r.appendChild(a); r.appendChild(t); gAddMenu.appendChild(r); }
@@ -8081,7 +8081,7 @@ gAddMenu.addEventListener('click', (e) => {
 const r = e.target.closest && e.target.closest('.spk-row'); if (!r) return;
 const c = curChat(); if (!c || !c.g || !gOwn(c)) { gAddClose(); return; }
 const i = list.findIndex((x) => x.id === c.id && !x.d); if (i < 0) return;
-if (r.dataset.nw === '1') { gAddClose(); if (gMembers(c).length + 1 < 5) xOpen('add', c.id); return; }
+if (r.dataset.nw === '1') { gAddClose(); if (notifCanSend() && gMembers(c).length + 1 < 5) xOpen('add', c.id); return; }
 const o = list[i], id = r.dataset.id;
 if (gMembers(o).length + 1 >= 5 || !gAddCands(o).some((x) => x.id === id)) { gAddRefresh(); return; }
 const gm = (o.gm || []).filter((k) => gMembers({ gm: [k] }).length).concat([id]);
@@ -8203,11 +8203,11 @@ const t = document.createElement('div'); t.className = 'dm-g-nm'; t.textContent 
 const k = document.createElement('i'); k.className = 'dm-g-ck'; k.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 r.appendChild(a); r.appendChild(t); r.appendChild(k); gListEl.appendChild(r);
 });
-{ const r = document.createElement('div'); r.className = 'dm-g-row dm-g-newrow';
+if (notifCanSend()) { const r = document.createElement('div'); r.className = 'dm-g-row dm-g-newrow';
 const a = document.createElement('div'); a.className = 'dm-g-av'; a.innerHTML = SV_GA;
 const t = document.createElement('div'); t.className = 'dm-g-nm'; t.textContent = 'Yeni kişi (sadece grupta)';
 r.appendChild(a); r.appendChild(t); gListEl.appendChild(r); }
-if (!el.length && !gXs.length) { const e = document.createElement('div'); e.className = 'dm-g-empty'; e.textContent = 'Listede kişi yok; yeni kişi ekleyebilirsin'; gListEl.appendChild(e); }
+if (!el.length && !gXs.length) { const e = document.createElement('div'); e.className = 'dm-g-empty'; e.textContent = notifCanSend() ? 'Listede kişi yok; yeni kişi ekleyebilirsin' : 'Seçilebilecek kişi yok'; gListEl.appendChild(e); }
 el.forEach((c) => {
 const r = document.createElement('div'); r.className = 'dm-g-row'; r.dataset.id = c.id;
 const a = document.createElement('div'); a.className = 'dm-g-av'; gFace(a, c, (Array.from(c.n)[0] || '?').toUpperCase());
@@ -8230,7 +8230,7 @@ try { gNameIn.blur(); } catch (e) {}
 }
 gListEl.addEventListener('click', (e) => {
 const r = e.target.closest && e.target.closest('.dm-g-row'); if (!r) return;
-if (r.classList.contains('dm-g-newrow')) { if (gSel.length + gXs.length < 4) xOpen('new'); return; }
+if (r.classList.contains('dm-g-newrow')) { if (notifCanSend() && gSel.length + gXs.length < 4) xOpen('new'); return; }
 const id = r.dataset.id;
 if (r.dataset.x === '1') { gXs = gXs.filter((x) => x.id !== id); gPaintList(); return; }
 const i = gSel.indexOf(id);
@@ -8270,7 +8270,7 @@ changed();
 }
 function xId() { return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function xOpen(mode, gid) {
-if (!(notifCanSend() || thirdCanSend())) return;
+if (!notifCanSend()) return;
 if (mode === 'new') gXStash = { p: gPend, n: gNameIn.value };
 gXm = { mode: mode, gid: gid || '' };
 gPend = ''; gNameIn.value = ''; gAvSet();
@@ -8287,6 +8287,7 @@ try { gNameIn.blur(); } catch (e) {}
 }
 function xCommit() {
 const m = gXm; if (!m) return;
+if (!notifCanSend()) { closeG(); return; }
 const nm = gNameIn.value.replace(/\s+/g, ' ').trim().slice(0, 40); if (!nm) return;
 const obj = { id: xId(), n: nm, p: gPend || '' };
 if (m.mode === 'new') {
