@@ -8084,10 +8084,12 @@ const i = list.findIndex((x) => x.id === c.id && !x.d); if (i < 0) return;
 if (r.dataset.nw === '1') { gAddClose(); if (notifCanSend() && gMembers(c).length + 1 < 5) xOpen('add', c.id); return; }
 const o = list[i], id = r.dataset.id;
 if (gMembers(o).length + 1 >= 5 || !gAddCands(o).some((x) => x.id === id)) { gAddRefresh(); return; }
+const addC = gAddCands(o).find((x) => x.id === id), addName = addC ? String(addC.n || '').trim() : '';
 const gm = (o.gm || []).filter((k) => gMembers({ gm: [k] }).length).concat([id]);
 list[i] = Object.assign({}, o, { gm: gm, rev: Math.max(Date.now(), o.rev + 1) });
 gAddClose();
 changed(); paintCur(); try { spkRefresh(); } catch (er) {}
+if (addName) { try { window.__gNoteSend(o.id, addName + ' gruba eklendi'); } catch (er) {} }
 });
 document.addEventListener('pointerdown', (e) => { if (gAddMenu.classList.contains('show') && !(e.target.closest && (e.target.closest('#dm-gadd-menu') || e.target.closest('.gm-add')))) gAddClose(); }, true);
 /* Grup: konuşan kişi seçici + mesaj üstü mini etiket */
@@ -8299,6 +8301,7 @@ if (!o || !o.g || !gOwn(o) || gMembers(o).length + 1 >= 5) { closeG(); return; }
 list[i] = Object.assign({}, o, { gx: (o.gx || []).concat([obj]), rev: Math.max(Date.now(), o.rev + 1) });
 closeG();
 changed(); try { paintCur(); } catch (e) {} try { spkRefresh(); } catch (e) {}
+try { window.__gNoteSend(o.id, nm + ' gruba eklendi'); } catch (e) {}
 }
 gNameIn.addEventListener('input', () => { if (gXm) gOk.classList.toggle('off', !gNameIn.value.trim()); });
 [gCancel, gOk].forEach((b) => b.addEventListener('pointerdown', (e) => { if (e.cancelable) e.preventDefault(); }));
