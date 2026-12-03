@@ -7975,7 +7975,7 @@ pf.classList.toggle('gdel', own);
 pf.classList.toggle('gleave', on && !own && thirdCanSend());
 if (!on) { memEl.style.display = 'none'; memEl.textContent = ''; return; }
 const ms = gMembers(c), me = gSelf();
-memEl.style.display = ''; memEl.textContent = '';
+memEl.style.display = 'block'; memEl.textContent = '';
 const h = document.createElement('div'); h.className = 'gm-h'; h.textContent = 'Üyeler · ' + (ms.length + 1) + '/5';
 memEl.appendChild(h);
 memEl.appendChild(gMemRow({ n: me.n, p: me.p, o: 1 }, '', false));
@@ -11872,10 +11872,10 @@ body:not(.lv-admin) .dm-tabs { display: none; }
 .gm-x { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid var(--c-33); background: var(--c-1a); color: var(--bad); display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .gm-x svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 #dm-pf.grp #dm-lights i { top: 124px; }
-.g-lab { display: flex; align-items: center; gap: 4px; max-width: 100%; box-sizing: border-box; margin: 0 4px 2px; font-family: 'Lexend', sans-serif; font-size: 10px; line-height: 1; font-weight: 600; color: var(--c-88); }
-.g-lab-av { flex: 0 0 auto; width: 14px; height: 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 8px; font-weight: 700; color: var(--on-accent); background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--c-000))); background-size: cover; background-position: center; background-repeat: no-repeat; }
+.g-lab { display: flex; align-items: flex-end; gap: 4px; max-width: 100%; box-sizing: border-box; margin: 0 4px 2px; font-family: 'Lexend', sans-serif; font-size: 10px; line-height: 1; font-weight: 600; color: var(--c-88); }
+.g-lab-av { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 10px; font-weight: 700; color: var(--on-accent); background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--c-000))); background-size: cover; background-position: center; background-repeat: no-repeat; }
 .g-lab span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#dm-spk { display: none; flex: 0 0 auto; width: 28px; height: 28px; margin: calc((var(--cmp-h) - 28px) / 2) 8px 0 4px; border-radius: 50%; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--on-accent); background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--c-000))); background-size: cover; background-position: center; background-repeat: no-repeat; box-shadow: 0 0 0 2px var(--c-33); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#dm-spk { display: none; flex: 0 0 auto; width: 36px; height: 36px; margin: calc((var(--cmp-h) - 36px) / 2) 0 0 8px; border-radius: 50%; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: var(--on-accent); background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--c-000))); background-size: cover; background-position: center; background-repeat: no-repeat; box-shadow: 0 0 0 2px var(--c-33); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 body.g-spk #dm-spk { display: flex; }
 #dm-spk-menu { display: none; position: fixed; z-index: 60; min-width: 160px; max-width: min(260px, calc(100vw - 16px)); max-height: 40vh; overflow-y: auto; box-sizing: border-box; padding: 4px; background: var(--c-111); border: 1px solid var(--c-33); border-radius: var(--r-lg); box-shadow: 0 8px 24px rgba(var(--sh),0.5); font-family: 'Lexend', sans-serif; scrollbar-width: none; }
 #dm-spk-menu.show { display: block; }
