@@ -7459,7 +7459,7 @@ const tx = (m._raw && typeof m._raw.text === 'string') ? m._raw.text : '';
 if (callParse(tx) !== null || dialParse(tx) !== null) return 'Arama';
 return tx.replace(/\s+/g, ' ').trim().slice(0, 80);
 }
-const DM_GIF_MAX = 14000000, DM_INLINE_MAX = 100000;
+const DM_GIF_MAX = 14000000, DM_INLINE_MAX = 100000, DM_GX_PMAX = 100000;
 let dmIdbP = null;
 function dmIdb() { if (!dmIdbP) dmIdbP = new Promise((res) => { try { if (!window.indexedDB) { res(null); return; } try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} const r = indexedDB.open('vnPhotos', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('p'); } catch (e) {} }; r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null); } catch (e) { res(null); } }); return dmIdbP; }
 function dmIdbOp(mode, fn) { return dmIdb().then((db) => new Promise((res) => { if (!db) { res({ ok: false }); return; } try { const tx = db.transaction('p', mode); const rq = fn(tx.objectStore('p')); tx.oncomplete = () => res({ ok: true, v: rq ? rq.result : undefined }); tx.onerror = () => res({ ok: false }); tx.onabort = () => res({ ok: false }); } catch (e) { res({ ok: false }); } })); }
@@ -7475,7 +7475,11 @@ const bio = (o.d !== 1 && typeof o.b === 'string') ? o.b.replace(/\r\n?/g, '\n')
 const gr = (o.d !== 1 && o.g === 1) ? 1 : 0;
 const ai = (o.d !== 1 && !gr && o.ai === 1) ? 1 : 0;
 const rr = { id: o.id, n: n, p: o.d === 1 ? '' : ph, b: bio, ts: o.ts, rev: o.rev, d: o.d === 1 ? 1 : 0, ai: ai, q: (o.d !== 1 && !gr && (o.q === 1 || o.q === 2 || o.q === 3 || o.q === 4)) ? o.q : 0, o: (ai || gr) ? 1 : (o.o === 0 ? 0 : (o.o === 2 ? 2 : 1)) };
-if (gr) { rr.g = 1; rr.gm = Array.isArray(o.gm) ? o.gm.filter((x) => typeof x === 'string' && x && x.length <= 40).slice(0, 4) : []; rr.gc = o.gc === 'a' ? 'a' : 't'; }
+if (gr) {
+rr.g = 1; rr.gm = Array.isArray(o.gm) ? o.gm.filter((x) => typeof x === 'string' && x && x.length <= 40).slice(0, 4) : []; rr.gc = o.gc === 'a' ? 'a' : 't';
+const gxSeen = {};
+rr.gx = Array.isArray(o.gx) ? o.gx.filter((x) => { if (!x || typeof x.id !== 'string' || !x.id || x.id.length > 40 || typeof x.n !== 'string' || gxSeen[x.id] || rr.gm.indexOf(x.id) >= 0) return false; const nn = x.n.replace(/\s+/g, ' ').trim(); if (!nn) return false; gxSeen[x.id] = 1; return true; }).slice(0, 4 - rr.gm.length).map((x) => ({ id: x.id, n: x.n.replace(/\s+/g, ' ').trim().slice(0, 40), p: (typeof x.p === 'string' && x.p.indexOf('data:image/') === 0 && x.p.length <= DM_GX_PMAX) ? x.p : '' })) : [];
+}
 return rr;
 }
 function dmPh(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return s.length.toString(36) + '-' + (h >>> 0).toString(36); }
@@ -7979,15 +7983,15 @@ const SV_GA = '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" 
 const SV_GX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="11" x2="23" y2="11"/></svg>';
 const memEl = document.createElement('div'); memEl.id = 'dm-pf-mem';
 pf.querySelector('#dm-pf-main').appendChild(memEl);
-function gMembers(c) { return (c.gm || []).map((id) => list.find((x) => x.id === id && !x.d && !x.q && !x.g)).filter(Boolean); }
+function gMembers(c) { return (c.gm || []).map((id) => list.find((x) => x.id === id && !x.d && !x.q && !x.g)).filter(Boolean).concat((c.gx || []).map((x) => ({ id: x.id, n: x.n, p: x.p || '', o: 1, x: 1 }))); }
 function gMemRow(m, id, can) {
 const r = document.createElement('div'); r.className = 'gm-row'; if (id) r.dataset.id = id;
 const a = document.createElement('div'); a.className = 'gm-av';
 gFace(a, { p: m.p, g: 0 }, (Array.from(m.n)[0] || '?').toUpperCase());
-const st = document.createElement('i'); st.className = 'gm-st' + (m.o === 0 ? ' off' : (m.o === 2 ? ' idle' : '')); a.appendChild(st);
+if (!m.x) { const st = document.createElement('i'); st.className = 'gm-st' + (m.o === 0 ? ' off' : (m.o === 2 ? ' idle' : '')); a.appendChild(st); }
 const t = document.createElement('div'); t.className = 'gm-t';
 const n = document.createElement('div'); n.className = 'gm-n'; n.textContent = m.n;
-const s = document.createElement('div'); s.className = 'gm-s'; s.textContent = m.o === 0 ? 'Çevrimdışı' : (m.o === 2 ? 'Boşta' : 'Çevrimiçi');
+const s = document.createElement('div'); s.className = 'gm-s'; s.textContent = m.x ? 'Gruba özel' : (m.o === 0 ? 'Çevrimdışı' : (m.o === 2 ? 'Boşta' : 'Çevrimiçi'));
 t.appendChild(n); t.appendChild(s); r.appendChild(a); r.appendChild(t);
 if (can && id) { const x = document.createElement('button'); x.type = 'button'; x.className = 'gm-x'; x.dataset.id = id; x.setAttribute('aria-label', 'Gruptan çıkar'); x.title = 'Gruptan çıkar'; x.innerHTML = SV_GX; r.appendChild(x); }
 return r;
@@ -8013,11 +8017,11 @@ memEl.addEventListener('click', (e) => {
 const b = e.target.closest && e.target.closest('.gm-x'); if (!b) return;
 const c = curChat(); if (!c || !c.g || !gOwn(c)) return;
 const i = list.findIndex((x) => x.id === c.id && !x.d); if (i < 0) return;
-const o = list[i], gm = (o.gm || []).filter((k) => k !== b.dataset.id);
-if (gm.length === (o.gm || []).length) return;
-const rmM = list.find((x) => x.id === b.dataset.id && !x.d), rmName = rmM ? String(rmM.n || '').trim() : '';
+const o = list[i], gm = (o.gm || []).filter((k) => k !== b.dataset.id), gxl = (o.gx || []).filter((k) => k.id !== b.dataset.id);
+if (gm.length === (o.gm || []).length && gxl.length === (o.gx || []).length) return;
+const rmM = list.find((x) => x.id === b.dataset.id && !x.d) || (o.gx || []).find((k) => k.id === b.dataset.id), rmName = rmM ? String(rmM.n || '').trim() : '';
 const rmTxt = rmName ? (rmName + (notifCanSend() ? ' gruptan ayrıldı' : ' gruptan çıkartıldı')) : '';
-const nx = Object.assign({}, o, { gm: gm, rev: Math.max(Date.now(), o.rev + 1) });
+const nx = Object.assign({}, o, { gm: gm, gx: gxl, rev: Math.max(Date.now(), o.rev + 1) });
 if (gMembers(nx).length + 1 <= 2) {
 list[i] = { id: o.id, n: o.n, p: '', ts: o.ts, rev: Math.max(Date.now(), o.rev + 1), d: 1 };
 closeAll(); purge(); changed();
@@ -8045,6 +8049,10 @@ function gAddClose() { gAddMenu.classList.remove('show'); }
 function gAddFill(c) {
 gAddMenu.textContent = '';
 const cs = gAddCands(c);
+{ const r = document.createElement('div'); r.className = 'spk-row gadd-new'; r.dataset.nw = '1';
+const a = document.createElement('div'); a.className = 'spk-av'; a.innerHTML = SV_GA;
+const t = document.createElement('div'); t.className = 'spk-nm'; t.textContent = 'Yeni kişi (sadece grupta)';
+r.appendChild(a); r.appendChild(t); gAddMenu.appendChild(r); }
 if (!cs.length) { const e = document.createElement('div'); e.className = 'gadd-empty'; e.textContent = 'Eklenebilecek kişi yok'; gAddMenu.appendChild(e); return; }
 cs.forEach((x) => {
 const r = document.createElement('div'); r.className = 'spk-row'; r.dataset.id = x.id;
@@ -8073,6 +8081,7 @@ gAddMenu.addEventListener('click', (e) => {
 const r = e.target.closest && e.target.closest('.spk-row'); if (!r) return;
 const c = curChat(); if (!c || !c.g || !gOwn(c)) { gAddClose(); return; }
 const i = list.findIndex((x) => x.id === c.id && !x.d); if (i < 0) return;
+if (r.dataset.nw === '1') { gAddClose(); if (gMembers(c).length + 1 < 5) xOpen('add', c.id); return; }
 const o = list[i], id = r.dataset.id;
 if (gMembers(o).length + 1 >= 5 || !gAddCands(o).some((x) => x.id === id)) { gAddRefresh(); return; }
 const gm = (o.gm || []).filter((k) => gMembers({ gm: [k] }).length).concat([id]);
@@ -8086,8 +8095,8 @@ const gSpk = {};
 function gCur() { const c = ctxId ? list.find((x) => x.id === ctxId && !x.d) : null; return (c && c.g) ? c : null; }
 function gOptBy(c, k) {
 if (k === '') { const me = gSelf(); return { k: '', n: me.n, p: me.p }; }
-const m = list.find((x) => x.id === k && !x.d && !x.g);
-return m ? { k: m.id, n: m.n, p: m.p } : null;
+const m = list.find((x) => x.id === k && !x.d && !x.g) || (c.gx || []).find((x) => x.id === k);
+return m ? { k: m.id, n: m.n, p: m.p || '' } : null;
 }
 function gOpts(c) { return gMembers(c).map((m) => ({ k: m.id, n: m.n, p: m.p })).concat([gOptBy(c, '')]); }
 function gSpkKey(c) {
@@ -8170,7 +8179,8 @@ ov.querySelector('#dm-box').insertAdjacentHTML('afterbegin', gTabs('dm'));
 const gAvEl = gov.querySelector('#dm-g-av'), gAvX = gov.querySelector('#dm-g-av-x'), gNameIn = gov.querySelector('#dm-g-name');
 const gCnt = gov.querySelector('#dm-g-cnt'), gListEl = gov.querySelector('#dm-g-list'), gOk = gov.querySelector('#dm-g-ok'), gCancel = gov.querySelector('#dm-g-cancel');
 const gFile = document.createElement('input'); gFile.type = 'file'; gFile.accept = 'image/*'; gFile.hidden = true; page.appendChild(gFile);
-let gPend = '', gSel = [];
+let gPend = '', gSel = [], gXs = [], gXm = null, gXStash = null;
+function gSetPend(v) { if (gXm && typeof v === 'string' && v.length > DM_GX_PMAX) return; gPend = v; gAvSet(); }
 function gAvSet() {
 gAvEl.classList.toggle('has-photo', !!gPend);
 gAvEl.style.backgroundImage = gPend ? 'url("' + vnGO(gPend) + '")' : '';
@@ -8178,15 +8188,26 @@ gAvEl.setAttribute('aria-label', gPend ? 'Fotoğrafı değiştir' : 'Fotoğraf e
 }
 function gEligible() { return list.filter((c) => !c.d && !c.q && !c.ai && !c.g && !isLocked(c)).sort((a, b) => a.n.localeCompare(b.n, 'tr')); }
 function gUi() {
-const n = gSel.length;
+const n = gSel.length + gXs.length;
 gCnt.textContent = n + '/4 seçildi' + (n < 2 ? ' · en az 2 kişi seç' : '');
-gOk.classList.toggle('off', n < 2 || n > 4);
-Array.prototype.forEach.call(gListEl.querySelectorAll('.dm-g-row'), (r) => { const on = gSel.indexOf(r.dataset.id) >= 0; r.classList.toggle('on', on); r.classList.toggle('full', !on && n >= 4); });
+if (!gXm) gOk.classList.toggle('off', n < 2 || n > 4);
+Array.prototype.forEach.call(gListEl.querySelectorAll('.dm-g-row'), (r) => { if (r.classList.contains('dm-g-newrow')) { r.classList.toggle('full', n >= 4); return; } const on = gSel.indexOf(r.dataset.id) >= 0 || gXs.some((x) => x.id === r.dataset.id); r.classList.toggle('on', on); r.classList.toggle('full', !on && n >= 4); });
 }
 function gPaintList() {
 gListEl.textContent = '';
 const el = gEligible();
-if (!el.length) { const e = document.createElement('div'); e.className = 'dm-g-empty'; e.textContent = 'Seçilebilecek kişi yok'; gListEl.appendChild(e); gUi(); return; }
+gXs.forEach((x) => {
+const r = document.createElement('div'); r.className = 'dm-g-row'; r.dataset.id = x.id; r.dataset.x = '1';
+const a = document.createElement('div'); a.className = 'dm-g-av'; gFace(a, { p: x.p, g: 0 }, (Array.from(x.n)[0] || '?').toUpperCase());
+const t = document.createElement('div'); t.className = 'dm-g-nm'; t.textContent = x.n;
+const k = document.createElement('i'); k.className = 'dm-g-ck'; k.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+r.appendChild(a); r.appendChild(t); r.appendChild(k); gListEl.appendChild(r);
+});
+{ const r = document.createElement('div'); r.className = 'dm-g-row dm-g-newrow';
+const a = document.createElement('div'); a.className = 'dm-g-av'; a.innerHTML = SV_GA;
+const t = document.createElement('div'); t.className = 'dm-g-nm'; t.textContent = 'Yeni kişi (sadece grupta)';
+r.appendChild(a); r.appendChild(t); gListEl.appendChild(r); }
+if (!el.length && !gXs.length) { const e = document.createElement('div'); e.className = 'dm-g-empty'; e.textContent = 'Listede kişi yok; yeni kişi ekleyebilirsin'; gListEl.appendChild(e); }
 el.forEach((c) => {
 const r = document.createElement('div'); r.className = 'dm-g-row'; r.dataset.id = c.id;
 const a = document.createElement('div'); a.className = 'dm-g-av'; gFace(a, c, (Array.from(c.n)[0] || '?').toUpperCase());
@@ -8198,18 +8219,22 @@ gUi();
 }
 function openG() {
 if (!(notifCanSend() || thirdCanSend())) return;
-gPend = ''; gSel = []; gNameIn.value = ''; gAvSet(); gPaintList();
+gPend = ''; gSel = []; gXs = []; gXm = null; gXStash = null; gov.classList.remove('xm'); gNameIn.placeholder = 'Grup adı'; gOk.textContent = 'Oluştur'; gNameIn.value = ''; gAvSet(); gPaintList();
 gov.classList.add('show');
 }
 function closeG() {
-gov.classList.remove('show');
+gov.classList.remove('show', 'xm');
+gXm = null; gXStash = null; gXs = []; gNameIn.placeholder = 'Grup adı'; gOk.textContent = 'Oluştur';
 gPend = ''; gSel = []; gNameIn.value = '';
 try { gNameIn.blur(); } catch (e) {}
 }
 gListEl.addEventListener('click', (e) => {
 const r = e.target.closest && e.target.closest('.dm-g-row'); if (!r) return;
-const id = r.dataset.id, i = gSel.indexOf(id);
-if (i >= 0) gSel.splice(i, 1); else if (gSel.length < 4) gSel.push(id);
+if (r.classList.contains('dm-g-newrow')) { if (gSel.length + gXs.length < 4) xOpen('new'); return; }
+const id = r.dataset.id;
+if (r.dataset.x === '1') { gXs = gXs.filter((x) => x.id !== id); gPaintList(); return; }
+const i = gSel.indexOf(id);
+if (i >= 0) gSel.splice(i, 1); else if (gSel.length + gXs.length < 4) gSel.push(id);
 gUi();
 });
 gAvEl.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#dm-g-av-x')) return; gFile.value = ''; gFile.click(); });
@@ -8222,31 +8247,63 @@ const crop = () => {
 const url = URL.createObjectURL(f);
 const im = new Image();
 im.onload = () => {
-try { if (window.__pfCropOpen) window.__pfCropOpen(im, url, (out) => { gPend = out; gAvSet(); }, 384); else URL.revokeObjectURL(url); }
+try { if (window.__pfCropOpen) window.__pfCropOpen(im, url, (out) => { gSetPend(out); }, 384); else URL.revokeObjectURL(url); }
 catch (e) { URL.revokeObjectURL(url); }
 };
 im.onerror = () => { URL.revokeObjectURL(url); };
 im.src = url;
 };
-if (dmGifTry(f, (g) => { gPend = g; gAvSet(); }, crop)) return;
+if (dmGifTry(f, (g) => { gSetPend(g); }, crop)) return;
 crop();
 });
 function gCommit() {
 if (!(notifCanSend() || thirdCanSend())) return;
-if (gSel.length < 2 || gSel.length > 4 || list.length >= DM_MAX) return;
+if (gXm) return;
 const ids = gSel.filter((id) => list.some((c) => c.id === id && !c.d));
-if (ids.length < 2) return;
+if (ids.length + gXs.length < 2 || ids.length + gXs.length > 4 || list.length >= DM_MAX) return;
 let n = gNameIn.value.replace(/\s+/g, ' ').trim().slice(0, 40);
-if (!n) n = ids.map((id) => (list.find((c) => c.id === id) || {}).n || '').filter(Boolean).join(', ').slice(0, 40) || 'Grup';
+if (!n) n = ids.map((id) => (list.find((c) => c.id === id) || {}).n || '').concat(gXs.map((x) => x.n)).filter(Boolean).join(', ').slice(0, 40) || 'Grup';
 const now = Date.now();
-list.push({ id: now.toString(36) + Math.random().toString(36).slice(2, 8), n: n, p: gPend, b: '', ts: now, rev: now, d: 0, ai: 0, q: 0, o: 1, g: 1, gm: ids.slice(), gc: notifCanSend() ? 'a' : 't' });
+list.push({ id: now.toString(36) + Math.random().toString(36).slice(2, 8), n: n, p: gPend, b: '', ts: now, rev: now, d: 0, ai: 0, q: 0, o: 1, g: 1, gm: ids.slice(), gx: gXs.map((x) => ({ id: x.id, n: x.n, p: x.p || '' })), gc: notifCanSend() ? 'a' : 't' });
 closeG();
 changed();
 }
+function xId() { return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function xOpen(mode, gid) {
+if (!(notifCanSend() || thirdCanSend())) return;
+if (mode === 'new') gXStash = { p: gPend, n: gNameIn.value };
+gXm = { mode: mode, gid: gid || '' };
+gPend = ''; gNameIn.value = ''; gAvSet();
+gNameIn.placeholder = 'Kişi adı'; gOk.textContent = 'Ekle'; gOk.classList.add('off');
+gov.classList.add('show', 'xm');
+}
+function xClose() {
+const m = gXm; if (!m) return;
+if (m.mode === 'new' && gXStash) {
+gXm = null; gov.classList.remove('xm'); gNameIn.placeholder = 'Grup adı'; gOk.textContent = 'Oluştur';
+gPend = gXStash.p; gNameIn.value = gXStash.n; gXStash = null; gAvSet(); gPaintList();
+try { gNameIn.blur(); } catch (e) {}
+} else closeG();
+}
+function xCommit() {
+const m = gXm; if (!m) return;
+const nm = gNameIn.value.replace(/\s+/g, ' ').trim().slice(0, 40); if (!nm) return;
+const obj = { id: xId(), n: nm, p: gPend || '' };
+if (m.mode === 'new') {
+if (gSel.length + gXs.length >= 4) { xClose(); return; }
+gXs.push(obj); xClose(); return;
+}
+const i = list.findIndex((x) => x.id === m.gid && !x.d); const o = i >= 0 ? list[i] : null;
+if (!o || !o.g || !gOwn(o) || gMembers(o).length + 1 >= 5) { closeG(); return; }
+list[i] = Object.assign({}, o, { gx: (o.gx || []).concat([obj]), rev: Math.max(Date.now(), o.rev + 1) });
+closeG();
+changed(); try { paintCur(); } catch (e) {} try { spkRefresh(); } catch (e) {}
+}
+gNameIn.addEventListener('input', () => { if (gXm) gOk.classList.toggle('off', !gNameIn.value.trim()); });
 [gCancel, gOk].forEach((b) => b.addEventListener('pointerdown', (e) => { if (e.cancelable) e.preventDefault(); }));
-gCancel.addEventListener('click', closeG);
-gOk.addEventListener('click', gCommit);
-gNameIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); closeG(); } else if (e.key === 'Enter') { e.preventDefault(); try { gNameIn.blur(); } catch (er) {} } });
+gCancel.addEventListener('click', () => { if (gXm) xClose(); else closeG(); });
+gOk.addEventListener('click', () => { if (gXm) xCommit(); else gCommit(); });
+gNameIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); if (gXm) xClose(); else closeG(); } else if (e.key === 'Enter') { e.preventDefault(); try { gNameIn.blur(); } catch (er) {} } });
 [ov, gov].forEach((o) => {
 o.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('.dm-tabs button') && e.cancelable) e.preventDefault(); });
 o.addEventListener('click', (e) => {
@@ -11978,6 +12035,13 @@ body:not(.lv-admin) .dm-tabs { display: none; }
 .gm-add svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 #dm-gadd-menu { display: none; position: fixed; z-index: 60; min-width: 180px; max-width: min(280px, calc(100vw - 16px)); max-height: 40vh; overflow-y: auto; box-sizing: border-box; padding: 4px; background: var(--c-111); border: 1px solid var(--c-33); border-radius: var(--r-lg); box-shadow: 0 8px 24px rgba(var(--sh),0.5); font-family: 'Lexend', sans-serif; scrollbar-width: none; }
 #dm-gadd-menu.show { display: block; }
+.gadd-new .spk-nm { color: var(--accent); }
+.gadd-new .spk-av svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dm-g-newrow .dm-g-nm { color: var(--accent); }
+.dm-g-newrow .dm-g-av svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dm-g-newrow.full { opacity: .4; cursor: default; }
+#dm-gov.xm { z-index: 10; }
+#dm-gov.xm .dm-tabs, #dm-gov.xm #dm-g-cnt, #dm-gov.xm #dm-g-list { display: none; }
 .gadd-empty { padding: 10px 12px; font-size: 13px; font-weight: 300; color: var(--c-88); }
 .gm-x svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 #dm-pf.grp #dm-lights i { top: 124px; }
