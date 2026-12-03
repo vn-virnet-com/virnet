@@ -7377,7 +7377,7 @@ try { syncBarVis(); } catch (e) {}
 window.__dmBadge = function () {
 if (!isMobileLayout() && dkPage === 'msg') { badgeOn = false; reqNew = false; }
 if (reqNew && isMobileLayout() && view === 'notes' && bpPage === 2) reqNew = false;
-if (reqNew) { let pend = false; try { pend = thirdCanSend() && list.some((x) => !x.d && x.q === 1); } catch (e) {} if (!pend) reqNew = false; }
+if (reqNew) { let pend = false; try { pend = (thirdCanSend() && list.some((x) => !x.d && x.q === 1)) || list.some((x) => !x.d && x.q === 3); } catch (e) {} if (!pend) reqNew = false; }
 if (!badgeOn && !reqNew) return false;
 let n = 0; for (const k in unread) { if (k !== ctxId) n += unread[k]; }
 return (n > 0 || reqNew) && (isMobileLayout() ? view === 'chat' : true);
@@ -7755,7 +7755,7 @@ d.list.slice(0, DM_MAX).forEach((o) => {
 const r = dmClean(o); if (!r) return;
 const ph = (!r.p && !r.d && typeof o.ph === 'string' && o.ph.length <= 24) ? o.ph : '';
 const i = list.findIndex((x) => x.id === r.id);
-if (i < 0) { if (list.length < DM_MAX) { list.push(r); ch = true; if (!r.d && r.q === 1 && thirdCanSend()) reqFresh = true; if (!r.d && !r.q && !isLocked(r)) fresh.push(r); if (ph) need.push({ id: r.id, ph: ph }); } }
+if (i < 0) { if (list.length < DM_MAX) { list.push(r); ch = true; if (!r.d && ((r.q === 1 && thirdCanSend()) || r.q === 3)) reqFresh = true; if (!r.d && !r.q && !isLocked(r)) fresh.push(r); if (ph) need.push({ id: r.id, ph: ph }); } }
 else if (r.rev > list[i].rev) { if (list[i].q && !r.q && !r.d) { act[r.id] = Date.now(); saveAct(); } const lp = list[i].p; if (ph && lp) { r.p = lp; if (dmPh(lp) !== ph) need.push({ id: r.id, ph: ph }); } else if (ph) need.push({ id: r.id, ph: ph }); list[i] = r; ch = true; }
 else if (ph && r.rev === list[i].rev && (!list[i].p || dmPh(list[i].p) !== ph)) need.push({ id: r.id, ph: ph });
 });
@@ -7770,14 +7770,10 @@ const dmStrip = document.createElement('div'); dmStrip.id = 'dm-strip';
 dmStrip.innerHTML = '<div class="dm-sh" id="dm-find"><input id="dm-find-in" type="text" placeholder="Listeden Bul" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Listeden Bul"></div><div class="dm-sh" id="dm-addw"><input id="dm-add-in" type="text" placeholder="Birini Ekle" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Birini Ekle"><span class="dm-ab"><button type="button" class="n" aria-label="Temizle" title="Temizle">' + SV_NO + '</button><button type="button" class="y" aria-label="İstek gönder" title="İstek gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div>';
 page.insertBefore(dmStrip, box);
 const dmFindIn = dmStrip.querySelector('#dm-find-in'), dmAddIn = dmStrip.querySelector('#dm-add-in'), dmAddW = dmStrip.querySelector('#dm-addw');
-function updStrip() { dmStrip.classList.toggle('solo', !thirdCanSend()); }
-updStrip();
-window.addEventListener('pin-level', updStrip);
 dmFindIn.addEventListener('input', () => { dmFilterQ = dmFindIn.value; applyFilter(); });
 function syncAddUi() { dmAddW.classList.toggle('has', dmAddIn.value.length > 0); }
 dmAddIn.addEventListener('input', syncAddUi);
 function sendReq() {
-if (!thirdCanSend()) return;
 const n = dmAddIn.value.replace(/\s+/g, ' ').trim().slice(0, 40);
 if (!n || list.length >= DM_MAX) return;
 const now = Date.now();
@@ -11553,7 +11549,6 @@ document.addEventListener('visibilitychange', function () { if (el && !document.
 .dm-sh:focus-within { border-color: var(--accent); }
 .dm-sh input { display: block; width: 100%; height: 100%; margin: 0; padding: 0 14px; border: 0; background: transparent; box-sizing: border-box; color: var(--c-fff); outline: none; font-family: 'Lexend', sans-serif; font-size: 15px; font-weight: 300; border-radius: 999px; caret-color: var(--accent); }
 .dm-sh input::placeholder { color: var(--c-55); }
-#dm-strip.solo #dm-addw { display: none; }
 .dm-ab { display: none; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); gap: 4px; align-items: center; }
 #dm-addw.has .dm-ab { display: flex; }
 #dm-addw.has input { padding-right: 76px; }
