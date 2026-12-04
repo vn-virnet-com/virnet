@@ -8188,6 +8188,12 @@ spk.addEventListener('pointerup', () => { const wasDown = spkDown, wasLong = spk
 spk.addEventListener('pointercancel', spkCancel);
 spk.addEventListener('pointerleave', spkCancel);
 spk.addEventListener('contextmenu', (e) => { if (e.cancelable) e.preventDefault(); });
+messageInput.addEventListener('keydown', (e) => {
+if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+const c = gCur(); if (!c || !notifCanSend() || !gOpts(c).length) return;
+e.preventDefault();
+spkNext();
+});
 spkMenu.addEventListener('pointerdown', (e) => { if (e.cancelable) e.preventDefault(); });
 spkMenu.addEventListener('click', (e) => {
 const r = e.target.closest && e.target.closest('.spk-row'); if (!r) { spkClose(); return; }
