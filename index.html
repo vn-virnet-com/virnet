@@ -11558,6 +11558,7 @@ if (!fired && Date.now() - since > 350) { fired = true; hideNow(); }
 .fe-mir { display: none; position: absolute; z-index: 2; pointer-events: none; overflow: hidden; margin: 0; border: 0; background: none; box-sizing: border-box; }
 .fe-mir.on { display: block; }
 .fe-mir.ln.on { display: flex; align-items: center; }
+.fe-mir, .fe-mir .in { -webkit-text-size-adjust: none; text-size-adjust: none; }
 .fe-mir .in { padding: 0; }
 .fe-mir.ln .in { flex: none; }
 .fe-on { color: transparent !important; -webkit-text-fill-color: transparent !important; }
@@ -11720,7 +11721,7 @@ var mirrors = new WeakMap(), cands = new Set(), ro = null, tickOn = false;
 try { ro = new ResizeObserver(function (es) { es.forEach(function (e) { later(e.target); }); }); } catch (e) {}
 function fieldOK(el) {
 if (!el || el.nodeType !== 1) return false;
-if (el.tagName === 'TEXTAREA') return true;
+if (el.tagName === 'TEXTAREA') { if ((el.id === 'pf-bio' || el.id === 'dm-bio-in' || el.id === 'dm-pf-bio-t') && window.matchMedia && window.matchMedia('(min-width: 769px)').matches) return false; return true; }
 if (el.tagName !== 'INPUT') return false;
 return !!TYPES[(el.getAttribute('type') || 'text').toLowerCase()];
 }
