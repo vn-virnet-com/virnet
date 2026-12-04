@@ -2859,7 +2859,7 @@ return nickInput.value.trim();
 } catch (e) {}
 return fullNick();
 }
-function dmNick(d, raw) { try { if (window.__dmCtx && window.__dmCtx()) { if (d.classList.contains('own-msg')) return dmOwnNick(); if (d._dn) return d._dn; return sessionStorage.getItem('pinLive') === '1' ? '' : String((window.__dmName && window.__dmName()) || ''); } } catch (e) {} return raw; }
+function dmNick(d, raw) { try { if (window.__dmCtx && window.__dmCtx()) { if (typeof d._gn === 'string' && d._gn) return d._gn; if (d.classList.contains('own-msg')) return dmOwnNick(); if (d._dn) return d._dn; return sessionStorage.getItem('pinLive') === '1' ? '' : String((window.__dmName && window.__dmName()) || ''); } } catch (e) {} return raw; }
 function fullNick() { try { if (window.__dmCtx && window.__dmCtx()) return ''; } catch (e) {} const f = lockedNick(); return f !== null ? f.trim() : nickInput.value.trim(); }
 function nickLockSync() {
 const f = lockedNick(), on = f !== null;
@@ -8116,7 +8116,7 @@ const k = own ? gSpkKey(c) : (typeof window.__rgi === 'string' ? window.__rgi : 
 let o = (k === null) ? null : gOptBy(c, k);
 if (!o) { const nm = String(own ? dmOwnNick() : (window.__rdn || '')).trim(); if (!nm) return; o = { k: 'n:' + nm, n: nm, p: '' }; }
 const key = (own ? 'o' : 'i') + o.k;
-m.dataset.gk = key;
+m.dataset.gk = key; m._gn = o.n;
 let pr = m.previousElementSibling;
 while (pr && !(pr.classList.contains('msg') && !pr.classList.contains('typing-msg') && !pr.classList.contains('live-msg'))) pr = pr.previousElementSibling;
 if (pr && pr.dataset.gk === key) return;
