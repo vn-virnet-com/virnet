@@ -3344,6 +3344,8 @@ missedPings = 0; lastRxAt = Date.now();
 data = mapStringsDeep(data, emojiDecode);
 if (data.type === 'ping') { missedPings = 0; c.send({ type: 'pong' }); return; }
 if (data.type === 'pong') { missedPings = 0; return; }
+if (data.type === 'away') { busyUntil = Date.now() + 600000; return; }
+if (data.type === 'away-end') { busyUntil = 0; return; }
 if (data.type === 'live') { receiveLive(data); return; }
 if (data.type === 'live-stop') { removeLive(); return; }
 if (data.type === 'typing') { if (liveEl && liveEl.isConnected) return; showTypingIndicator(typeof data.senderNick === 'string' ? data.senderNick : null); return; }
@@ -3503,7 +3505,7 @@ function releasePeer() {
 try { if (conn) conn.close(); } catch (e) {}
 try { if (peer && !peer.destroyed) peer.destroy(); } catch (e) {}
 }
-window.addEventListener('pagehide', releasePeer);
+window.addEventListener('pagehide', () => { if (!window.__picking) releasePeer(); });
 window.addEventListener('beforeunload', releasePeer);
 document.addEventListener('visibilitychange', () => {
 if (document.visibilityState === 'visible' && myId && friendId) {
@@ -5498,6 +5500,15 @@ function closePhotoSrc() { photoSrcModal.classList.remove('show'); }
 document.getElementById('photo-src-cam').addEventListener('click', () => { closePhotoSrc(); if (window.__kbPicker) window.__kbPicker.start(); cameraInput.click(); });
 document.getElementById('photo-src-gal').addEventListener('click', () => { closePhotoSrc(); if (window.__kbPicker) window.__kbPicker.start(); fileInput.click(); });
 [cameraInput, fileInput].forEach((inp) => inp.addEventListener('cancel', () => { if (window.__kbPicker) window.__kbPicker.end(); }));
+function pickAway() { window.__picking = true; try { if (isConnected()) conn.send({ type: 'away' }); } catch (e) {} }
+function pickBack() {
+if (!window.__picking) return;
+window.__picking = false;
+try { if (isConnected()) conn.send({ type: 'away-end' }); else { if (peer && peer.disconnected && !peer.destroyed) peer.reconnect(); tryConnect(); setTimeout(watchdog, 1500); } } catch (e) {}
+}
+[cameraInput, fileInput].forEach((inp) => { inp.addEventListener('click', pickAway); inp.addEventListener('change', pickBack); inp.addEventListener('cancel', pickBack); });
+window.addEventListener('focus', () => setTimeout(pickBack, 1200));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(pickBack, 1200); });
 photoSrcModal.addEventListener('click', (e) => { if (e.target === photoSrcModal) closePhotoSrc(); });
 function onPhotoPicked(input) {
 const f = input.files && input.files[0];
@@ -6078,6 +6089,7 @@ return { buf: await blob.arrayBuffer(), mime: 'image/jpeg', w: w, h: h, bytes: b
 } catch (e) { return null; }
 }
 async function sendImage(file, url, once) {
+for (let i = 0; i < 16 && !isConnected(); i++) await new Promise((r) => setTimeout(r, 500));
 if (pendingImageId && Date.now() < busyUntil) {
 try { URL.revokeObjectURL(url); } catch (e) {}
 flashStatus('Önceki fotoğraf hâlâ gönderiliyor');
