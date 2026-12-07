@@ -2447,6 +2447,12 @@ let finishedLiveIds = [];
 function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 function lsSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
 function lsRemove(key) { try { localStorage.removeItem(key); } catch (e) {} }
+/* tek seferlik temizlik: kaldırılan özelliklerden kalan eski kayıtlar (YouTube, hava durumu, eski arayüz ayarları) */
+(function legacyCleanup() {
+if (lsGet('vnCleanV1') === '1') return;
+['ytMetaCache', 'ytsPlayed', 'ytsSlots', 'ytsRecent', 'ytsQuery', 'vnWxIstanbul', 'vnWxOv', 'fabPos', 'fabMode', 'peerNickSet', 'forcedNick', 'fontSize', 'nickBox'].forEach(lsRemove);
+lsSet('vnCleanV1', '1');
+})();
 (function vnPSInit() {
 // Herkes icin sabit: sarma cubugu %2,5'lik adimlarla siçrar; baglanti kontrolleri 2 tikte bir calisir
 lsRemove('vnPS');
@@ -11721,7 +11727,7 @@ var mirrors = new WeakMap(), cands = new Set(), ro = null, tickOn = false;
 try { ro = new ResizeObserver(function (es) { es.forEach(function (e) { later(e.target); }); }); } catch (e) {}
 function fieldOK(el) {
 if (!el || el.nodeType !== 1) return false;
-if (el.tagName === 'TEXTAREA') { if ((el.id === 'pf-bio' || el.id === 'dm-bio-in' || el.id === 'dm-pf-bio-t') && window.matchMedia && window.matchMedia('(min-width: 769px)').matches) return false; return true; }
+if (el.tagName === 'TEXTAREA') { if ((el.id === 'pf-bio' || el.id === 'dm-bio-in' || el.id === 'dm-pf-bio-t' || el.id === 'message-input') && window.matchMedia && window.matchMedia('(min-width: 769px)').matches) return false; return true; }
 if (el.tagName !== 'INPUT') return false;
 return !!TYPES[(el.getAttribute('type') || 'text').toLowerCase()];
 }
@@ -11800,7 +11806,7 @@ m.active = true;
 }
 var pend = new Set(), raf = 0;
 function later(el) {
-if (!fieldOK(el)) return;
+if (!fieldOK(el)) { var om = el && mirrors.get(el); if (om && om.active) { deactivate(el, om); cands.delete(el); } return; }
 pend.add(el);
 if (!raf) raf = requestAnimationFrame(function () { raf = 0; var l = Array.from(pend); pend.clear(); l.forEach(syncField); });
 }
