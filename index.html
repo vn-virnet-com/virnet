@@ -613,7 +613,9 @@ display: inline-block; vertical-align: top;
 max-width: var(--img-max); max-height: var(--img-max); width: auto; height: auto;
 border-radius: var(--r-sm); cursor: pointer; background: var(--c-1a);
 }
-.msg.img-pending .msg-img, .msg.img-pending .once-btn { opacity: 0.45; }
+.msg.img-pending .msg-img, .msg.img-pending .once-btn, .msg.img-pending .aud-pl { opacity: 0.45; }
+.msg.send-failed .msg-media-body { position: relative; }
+.rt-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; padding: 0; border-radius: 50%; background: var(--ov-65); border: 1px solid var(--c-55); color: var(--c-fff); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .bubble:has(> .msg-media-body) { padding: 4px; }
 .bubble:has(> .msg-media-body) > .hdr-row { padding: 1px 6px 3px; }
 .bubble:has(> .msg-media-body) > .reply-container { margin: 0 0 4px; border-radius: var(--r-lg); }
@@ -3404,11 +3406,11 @@ setStatus('Fotoğraf alınıyor...', true);
 return;
 }
 if (data.type === 'img-ack') {
+const ael = data.msgId && document.getElementById(data.msgId);
+if (ael) rtClear(ael);
 if (data.msgId && data.msgId === pendingImageId) {
 pendingImageId = null;
 busyUntil = 0;
-const el = document.getElementById(data.msgId);
-if (el) el.classList.remove('img-pending');
 if (isConnected()) setStatus('Bağlı', true);
 }
 return;
@@ -3416,9 +3418,10 @@ return;
 if (data.type === 'audio') {
 hideRecIndicator();
 if (!data.buffer || typeof data.mime !== 'string' || data.mime.indexOf('audio/') !== 0) return;
-if (data.msgId && document.getElementById(data.msgId)) return;
+if (data.msgId && document.getElementById(data.msgId)) { try { c.send({ type: 'img-ack', msgId: data.msgId }); } catch (e) {} return; }
 appendMessage('', data.senderNick, false, (data.reply && typeof data.reply === 'object') ? data.reply : null, data.msgId, true, { url: URL.createObjectURL(new Blob([data.buffer], { type: data.mime })), audio: true, once: data.once === true, dur: Number(data.dur) || 0, wf: audWfNorm(data.wf, 26) });
 noteIncomingMessage({ nick: data.senderNick, kind: 'a', id: data.msgId });
+try { c.send({ type: 'img-ack', msgId: data.msgId }); } catch (e) {}
 return;
 }
 if (data.type === 'image') {
@@ -3468,6 +3471,7 @@ removeLive();
 liveActive = false;
 busyUntil = 0;
 pendingImageId = null;
+document.querySelectorAll('.msg.img-pending').forEach((m) => mediaFail(m.id));
 downSince = Date.now();
 if (pingInterval) { clearInterval(pingInterval); pingInterval = null; }
 hideTypingIndicator();
@@ -5981,6 +5985,54 @@ confirmOnce.checked = false;
 confirmSize.textContent = (blob.size / 1024).toFixed(0) + ' KB';
 confirmModal.classList.add('show');
 }
+const RT_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
+function rtTrack(id, r) {
+const el = document.getElementById(id);
+if (!el) return;
+clearTimeout(el._rt);
+el._retry = r;
+el.classList.add('img-pending');
+el._rt = setTimeout(() => mediaFail(id), 20000 + r.buf.byteLength / 102.4);
+}
+function rtClear(el) {
+clearTimeout(el._rt);
+el._retry = null;
+el.classList.remove('img-pending', 'send-failed');
+const b = el.querySelector('.rt-btn');
+if (b) b.remove();
+}
+function mediaFail(id) {
+const el = document.getElementById(id);
+if (!el || !el._retry || !el.classList.contains('img-pending') || el.classList.contains('send-failed')) return;
+clearTimeout(el._rt);
+if (pendingImageId === id) { pendingImageId = null; busyUntil = 0; if (isConnected()) setStatus('Bağlı', true); }
+el.classList.add('send-failed');
+const b = document.createElement('button');
+b.type = 'button'; b.className = 'rt-btn'; b.setAttribute('aria-label', 'Yeniden gönder'); b.innerHTML = RT_ICON;
+b.addEventListener('click', (e) => { e.stopPropagation(); mediaRetry(el); });
+(el.querySelector('.msg-media-body') || el).appendChild(b);
+}
+function mediaRetry(el) {
+const r = el._retry;
+if (!r) return;
+if (!isConnected()) { flashStatus('Bağlı değil, tekrar gönderilemedi'); return; }
+if (r.img && pendingImageId && Date.now() < busyUntil) { flashStatus('Önceki fotoğraf hâlâ gönderiliyor'); return; }
+const b = el.querySelector('.rt-btn');
+if (b) b.remove();
+el.classList.remove('send-failed');
+try {
+if (r.img) {
+pendingImageId = el.id;
+busyUntil = Date.now() + 20000 + (r.buf.byteLength / (100 * 1024)) * 1000;
+conn.send({ type: 'img-start', size: r.buf.byteLength });
+conn.send({ type: 'image', buffer: r.buf, mime: r.mime, senderNick: r.nick, msgId: el.id, once: r.once });
+setStatus('Fotoğraf gönderiliyor...', true);
+} else {
+conn.send({ type: 'audio', buffer: r.buf, mime: r.mime, senderNick: r.nick, msgId: el.id, once: r.once, dur: r.dur, wf: r.wf, reply: r.rep });
+}
+rtTrack(el.id, r);
+} catch (e) { rtTrack(el.id, r); mediaFail(el.id); }
+}
 async function sendAudio(blob, once, dur, wf) {
 if (!isConnected()) {
 flashStatus('Bağlı değil, ses gönderilmedi');
@@ -5993,6 +6045,7 @@ const nick = fullNick();
 const rep = replyingTo ? JSON.parse(JSON.stringify(replyingTo)) : null;
 conn.send({ type: 'audio', buffer: buf, mime: blob.type, senderNick: nick, msgId: id, once: !!once, dur: dur || 0, wf: wf || null, reply: rep });
 appendMessage('', nick, true, rep, id, true, { url: URL.createObjectURL(blob), audio: true, once: !!once, dur: dur || 0, wf: wf || null });
+rtTrack(id, { buf: buf, mime: blob.type, nick: nick, once: !!once, dur: dur || 0, wf: wf || null, rep: rep });
 if (rep) { closeReplyBar(); rearmViewerReply(); }
 } catch (e) { flashStatus('Ses gönderilemedi'); }
 }
@@ -6047,8 +6100,7 @@ busyUntil = Date.now() + 20000 + (buf.byteLength / (100 * 1024)) * 1000;
 conn.send({ type: 'img-start', size: buf.byteLength });
 conn.send({ type: 'image', buffer: buf, mime: sendMime, senderNick: nick, msgId: id, once: !!once });
 appendMessage('', nick, true, null, id, true, { url: url, once: !!once });
-const el = document.getElementById(id);
-if (el) el.classList.add('img-pending');
+rtTrack(id, { img: true, buf: buf, mime: sendMime, nick: nick, once: !!once });
 setStatus('Fotoğraf gönderiliyor...', true);
 } catch (e) {
 try { URL.revokeObjectURL(url); } catch (e2) {}
@@ -6060,10 +6112,12 @@ flashStatus('Fotoğraf gönderilemedi');
 let viewerDlUrl = null;
 let viewerDlBlob = null;
 const viewerDl = document.getElementById('viewer-dl');
+const DL_ICON = viewerDl.innerHTML, DL_OK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 function setupViewerDownload(url, isOnce) {
 viewerDlUrl = null; viewerDlBlob = null;
 viewerDl.classList.remove('busy');
-if (isOnce && !notifCanSend()) { viewer.classList.remove('dl-on'); return; }
+viewerDl.innerHTML = DL_ICON;
+if (viewerOnceEl && !notifCanSend()) { viewer.classList.remove('dl-on'); return; }
 viewerDlUrl = url;
 viewer.classList.add('dl-on');
 fetch(url).then((r) => r.blob()).then((b) => { if (viewerDlUrl === url) viewerDlBlob = b; }).catch(() => {});
@@ -6091,6 +6145,7 @@ return;
 }
 if (window.VNApp && typeof window.VNApp.saveFile === 'function') {
 const ok = await vnSaveBlob(blob, name, mime);
+if (ok) viewerDl.innerHTML = DL_OK;
 flashStatus(ok ? 'Fotoğraf indirildi' : 'Fotoğraf indirilemedi');
 return;
 }
@@ -6099,6 +6154,7 @@ a.href = URL.createObjectURL(blob);
 a.download = name;
 document.body.appendChild(a);
 a.click();
+viewerDl.innerHTML = DL_OK;
 setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch (e) {} if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
 flashStatus('Fotoğraf indirildi');
 } catch (e) {
