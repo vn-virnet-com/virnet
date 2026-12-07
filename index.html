@@ -7680,11 +7680,11 @@ const by = {}; Array.prototype.forEach.call(box.children, (r) => { if (r.dataset
 const gh = Array.prototype.filter.call(box.children, (r) => r.classList.contains('dm-ghost'));
 box.querySelectorAll('.dm-sep').forEach((x) => x.remove());
 gh.forEach((g) => box.appendChild(g));
-sortedList().forEach((c) => { const r = by[c.id]; if (r) box.appendChild(r); });
-const rq = reqList();
+const rq = reqList(), ol = outList();
 if (rq.length) { box.appendChild(mkSep('Gelen İstek')); rq.forEach((c) => { const r = by[c.id]; if (r) box.appendChild(r); }); }
-const ol = outList();
 if (ol.length) { box.appendChild(mkSep('Giden İstek')); ol.forEach((c) => { const r = by[c.id]; if (r) box.appendChild(r); }); }
+if (rq.length || ol.length) box.appendChild(mkSep('DM'));
+sortedList().forEach((c) => { const r = by[c.id]; if (r) box.appendChild(r); });
 applyFilter();
 }
 const SV_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -7737,11 +7737,11 @@ return row;
 function render() {
 box.textContent = '';
 ghostList().forEach((c) => { box.appendChild(mkGhost(c)); });
-sortedList().forEach((c) => { box.appendChild(mkRow(c)); });
-const rq = reqList();
+const rq = reqList(), ol = outList();
 if (rq.length) { box.appendChild(mkSep('Gelen İstek')); rq.forEach((c) => { box.appendChild(mkRow(c)); }); }
-const ol = outList();
 if (ol.length) { box.appendChild(mkSep('Giden İstek')); ol.forEach((c) => { box.appendChild(mkOut(c)); }); }
+if (rq.length || ol.length) box.appendChild(mkSep('DM'));
+sortedList().forEach((c) => { box.appendChild(mkRow(c)); });
 try { syncBar(); } catch (e) {}
 try { spkRefresh(); } catch (e) {}
 setCounts();
