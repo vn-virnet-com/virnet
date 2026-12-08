@@ -5840,7 +5840,14 @@ w.style.transform = 'translateX(' + Math.round(pr.left + pr.width / 2 - (mr.righ
 function recLayoutExt() {
 try {
 const w = micBtn.parentNode;
-const pad = document.getElementById('tool-pad'), cam = document.getElementById('tb-cam'), call = document.getElementById('tb-call');
+const pad = document.getElementById('tool-pad');
+let cam = document.getElementById('tb-cam'), call = document.getElementById('tb-call');
+/* mikrofon başka bir sayfadaysa (3828): kayıt şeridi o sayfada mikrofonun solundaki iki tuşun üstüne açılır */
+if (document.body.classList.contains('pin-third')) {
+const it = Array.prototype.filter.call(pad.querySelectorAll(':scope > .tb-grp > *'), (el) => getComputedStyle(el).display !== 'none');
+const k = it.indexOf(w);
+if (k >= 2) { cam = it[k - 2]; call = it[k - 1]; }
+}
 w.style.transition = 'none'; w.style.transform = '';
 const cr = cam.getBoundingClientRect(), mr = micBtn.getBoundingClientRect(), pr = pad.getBoundingClientRect();
 if (!cr.width || !mr.width) return;
