@@ -494,7 +494,8 @@ background: var(--accent); color: var(--on-accent); border-left: 1px solid var(-
 #input-wrapper.rec-on #send-btn, #input-wrapper.rec-on #msg-line { opacity: 0 !important; animation: none !important; }
 @keyframes recblink { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
 #tool-row { display: grid; grid-template-rows: 1fr; transition: none; }
-#tool-in { min-height: 0; overflow: hidden; }
+#tool-in { min-height: 0; overflow: hidden; border-radius: 0 0 19px 19px; }
+#tool-pad { border-radius: 0 0 19px 19px; }
 #tool-pad { --tb-h: 18px; --tb-w: 42px; --tp-gap: 9px; display: flex; justify-content: flex-start; align-items: center; gap: var(--tp-gap); padding: 4px 10px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 #tool-pad::-webkit-scrollbar { display: none; }
 #tool-pad.tp-fit { justify-content: space-evenly; gap: 0; overflow-x: hidden; }
@@ -518,10 +519,8 @@ user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; trans
 #tool-pad .tb.tb-wide { width: auto; min-width: var(--tb-w); padding: 0 10px; gap: 5px; }
 #tool-pad #tb-leap { cursor: default; }
 #tool-pad #tb-leap:active { background: var(--c-22); }
-#tool-pad #tb-leap { --lp-gap: 3px; padding-left: var(--lp-gap); }
-#tool-pad #tb-leap svg { width: calc(var(--tb-h) - 2 * var(--lp-gap)); height: calc(var(--tb-h) - 2 * var(--lp-gap)); stroke-width: 2.2; }
 .tb-txt { display: inline-block; font: 700 12px/1 'Lexend', system-ui, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
-@media (min-width: 769px) { .tb-txt { font-size: 13.5px; } #tool-pad #tb-leap { --lp-gap: 4px; } #tool-pad .tb.tb-wide { padding: 0 13px; } }
+@media (min-width: 769px) { .tb-txt { font-size: 13.5px; }  #tool-pad .tb.tb-wide { padding: 0 13px; } }
 #input-wrapper.chat-off #tb-cal { pointer-events: auto; }
 .tb svg { width: 18px; height: 18px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 /* şeride taşınan tuşlar (göz, not, yenile, canlı mesaj, çevrimdışı not) */
@@ -2058,7 +2057,7 @@ else { root.classList.add('pin-locked'); }
     </div>
         <div id="tool-row"><div id="tool-in"><div id="tool-pad">
       <div class="tb-grp">
-        <button type="button" class="tb tb-wide" id="tb-leap" aria-label="Leap"><svg viewBox="2 2 20 20" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10.2 8v8h4.6"/></svg><span class="tb-txt">0</span></button>
+        <button type="button" class="tb tb-wide" id="tb-leap" aria-label="Leap"><span class="tb-txt">0</span></button>
         <button type="button" class="tb tb-wide" id="tb-cal" aria-label="Takvim"><span class="tb-txt"></span></button>
         <button type="button" class="tb" id="tb-photo" aria-label="Fotoğraf gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></button>
         <button type="button" class="tb" id="tb-cam" aria-label="Fotoğraf çek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
@@ -9129,30 +9128,29 @@ const IDS = ['tb-photo', 'tb-cam', 'tb-call', 'mic-wrap', 'eye-btn', 'refresh-bt
 const PAD = 10;
 const mqD = window.matchMedia('(min-width: 769px)');
 let last = '';
+/* iki sayfa: 1. sayfa en solda başlar ve en sağda leap ile biter; 2. sayfada kalan tuşlar eşit aralıkla dizilir */
+const vis = (el) => el && pad.contains(el) && getComputedStyle(el).display !== 'none';
+const setP = (el, k, v, imp) => { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v, imp || ''); };
 function fit() {
-const W0 = pad.clientWidth;
-if (!W0) return;
-const bw0 = mqD.matches ? 50 : 42, g = mqD.matches ? 11 : 9;
-let ex = 0;
-['tb-cal', 'tb-leap'].forEach((id) => { const el = document.getElementById(id); if (el && pad.contains(el) && getComputedStyle(el).display !== 'none') ex += el.offsetWidth + g; });
-const W = W0 - ex;
-let N = 0;
-IDS.forEach((id) => { const el = document.getElementById(id); if (el && pad.contains(el) && getComputedStyle(el).display !== 'none') N++; });
-if (!N) return;
-let fitAll = false, bw = bw0;
-if (N * bw0 + (N - 1) * g + 2 * PAD <= W) fitAll = true;
-else {
-/* kaydırma en solda iken sağdaki son görünen tuşun yarısı görünsün: PAD + n*(bw+g) + bw/2 = W */
-const n = Math.max(1, Math.min(N - 1, Math.round((W - PAD + g) / (bw0 + g) - 0.5)));
-bw = Math.round(((W - PAD - n * g) / (n + 0.5)) * 10) / 10;
+const W = pad.clientWidth;
+if (!W) return;
+setP(pad, '--tb-w', (mqD.matches ? 44 : 36) + 'px');
+if (pad.classList.contains('tp-fit')) pad.classList.remove('tp-fit');
+const it = Array.prototype.filter.call(pad.querySelectorAll(':scope > .tb-grp > *'), vis);
+if (!it.length) return;
+const li = it.indexOf(document.getElementById('tb-leap'));
+const p1 = li >= 0 ? it.slice(0, li + 1) : it, p2 = li >= 0 ? it.slice(li + 1) : [];
+const sum = (a) => a.reduce((t, el) => t + el.offsetWidth, 0);
+const g1 = p1.length > 1 ? Math.max(2, (W - 2 * PAD - sum(p1)) / (p1.length - 1)) : 0;
+setP(pad, '--tp-gap', g1.toFixed(2) + 'px');
+p1.forEach((el) => setP(el, 'margin-left', '', ''));
+if (p2.length) {
+const s2 = sum(p2);
+const g2 = p2.length > 1 ? Math.max(2, (W - 2 * PAD - s2) / (p2.length - 1)) : 0;
+/* 1. sayfanın son tuşu W-PAD'de biter; 2. sayfa W+PAD'den başlar (tek tuşsa ortalanır) */
+const first = p2.length > 1 ? 2 * PAD : PAD + (W - s2) / 2;
+p2.forEach((el, k) => setP(el, 'margin-left', ((k ? g2 : first) - g1).toFixed(2) + 'px', 'important'));
 }
-const key = fitAll + '|' + bw + '|' + g;
-if (key === last) return;
-last = key;
-pad.classList.toggle('tp-fit', fitAll);
-pad.style.setProperty('--tb-w', bw + 'px');
-pad.style.setProperty('--tp-gap', g + 'px');
-if (fitAll) pad.scrollLeft = 0;
 const wr = document.getElementById('input-wrapper');
 if (wr && wr.classList.contains('call-wide') && typeof callUiGeom === 'function') setTimeout(callUiGeom, 320);
 }
@@ -9199,14 +9197,15 @@ const d = dg; dg = null;
 if (!d.on) return;
 e.stopPropagation();
 noClickUntil = Date.now() + 400;
-let v = (e.timeStamp - d.lt < 80) ? d.v : 0, t = performance.now(), pos = pad.scrollLeft;
+const v = (e.timeStamp - d.lt < 80) ? d.v : 0, max = Math.max(0, pad.scrollWidth - pad.clientWidth), from = pad.scrollLeft;
+const to = Math.abs(v) > 0.2 ? (v > 0 ? max : 0) : (from > max / 2 ? max : 0);
+const t0 = performance.now(), dur = 260;
 const step = (now) => {
-const dt = Math.max(0, Math.min(32, now - t)); t = now;
-pos += v * dt; v *= Math.pow(0.995, dt);
-pad.scrollLeft = pos;
-glide = (Math.abs(v) > 0.03 && pos > 0 && pos < pad.scrollWidth - pad.clientWidth) ? requestAnimationFrame(step) : 0;
+const k = Math.min(1, (now - t0) / dur), ez = 1 - Math.pow(1 - k, 3);
+pad.scrollLeft = from + (to - from) * ez;
+glide = k < 1 ? requestAnimationFrame(step) : 0;
 };
-if (Math.abs(v) > 0.1) glide = requestAnimationFrame(step);
+if (from !== to) glide = requestAnimationFrame(step);
 };
 window.addEventListener('pointerup', dragEnd, true);
 window.addEventListener('pointercancel', dragEnd, true);
