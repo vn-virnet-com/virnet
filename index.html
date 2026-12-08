@@ -518,6 +518,8 @@ user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; trans
 .tb:active { background: var(--c-33); }
 #tool-row { position: relative; z-index: 2; }
 .leap-pop { position: absolute; z-index: 1; pointer-events: none; white-space: nowrap; color: var(--warn); font: 700 13px/1 'Lexend', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: color-mix(in srgb, var(--c-111) 72%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--warn) 22%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; transform: translate(-50%, -100%); }
+/* masaüstü: leap +/- rakamı küçük bir etiket, her şeyin üstünde */
+@media (min-width: 769px) { .leap-pop { z-index: 20; padding: 3px 6px; background: var(--c-111); font-size: 11.5px; } }
 #tool-pad .tb.tb-wide { width: auto; min-width: var(--tb-w); padding: 0 10px; gap: 5px; }
 #tool-pad #tb-leap { cursor: default; }
 #tool-pad #tb-leap:active { background: var(--c-22); }
@@ -1821,6 +1823,8 @@ transition: opacity .45s ease;
 /* diğer tuşlar: geri gelirken yavaş, giderken hızlı */
 #input-wrapper #tool-pad :is(#tb-photo, #tb-cam, #mic-btn) { transition: opacity .45s ease, transform .45s cubic-bezier(.3,.8,.25,1), background-color .12s ease, width .28s cubic-bezier(.4,0,.2,1); }
 #input-wrapper.call-hide #tool-pad :is(#tb-photo, #tb-cam, #mic-btn) { opacity: 0; transform: scale(.6); pointer-events: none; transition: opacity .16s ease, transform .16s ease, background-color .12s ease, width .28s cubic-bezier(.4,0,.2,1); }
+/* 3828: mikrofon 2. sayfada; aramada boşluk kalmasın, soluk ve tıklanamaz görünür */
+body.pin-third #input-wrapper.call-hide #tool-pad #mic-btn { opacity: .35; transform: none; pointer-events: none; }
 /* uzama / küçülme */
 #input-wrapper #tool-pad #tb-call { transition: width .3s cubic-bezier(.3,.8,.25,1), margin .3s cubic-bezier(.3,.8,.25,1), background-color .3s ease, opacity .18s ease; }
 #input-wrapper.call-wide:not(.mx-on) #tool-pad #tb-call { width: var(--cl-w); margin-left: var(--cl-ml); margin-right: var(--cl-mr); background: color-mix(in srgb, var(--bad) 26%, var(--c-22)); }
@@ -9193,7 +9197,7 @@ new MutationObserver(later).observe(document.body, { attributes: true, attribute
 window.addEventListener('resize', later);
 if (mqD.addEventListener) mqD.addEventListener('change', later);
 /* odak/klavye kapanmasın diye ekstra tuşlarda mousedown engellenir */
-pad.addEventListener('mousedown', (e) => { if (e.target.closest('#eye-btn, #notes-btn, #refresh-btn, #live-toggle, #onotes-btn')) e.preventDefault(); });
+pad.addEventListener('mousedown', (e) => { if (e.target.closest('#eye-btn, #notes-btn, #refresh-btn, #live-toggle, #onotes-btn, #mic-wrap')) e.preventDefault(); });
 window.__mxClose = () => {}; window.__mxFit = fit;
 /* tuşların üzerinden tutup sürükleme: parmak/fare kayarsa tuşa basılmış sayılmaz */
 let dg = null, glide = 0, noClickUntil = 0;
@@ -9242,12 +9246,15 @@ const trR = (tr || lp).getBoundingClientRect();
 f.style.top = (trR.top - r.top) + 'px';
 /* boyut leap tuşunun aynısı: yükseklik, en az genişlik, köşe ve yazı boyutu */
 const lt = lp.querySelector('.tb-txt'), lcs = lt ? getComputedStyle(lt) : null;
+const desk = window.matchMedia('(min-width: 769px)').matches;
+if (!desk) {
 f.style.height = lr.height + 'px'; f.style.minWidth = lr.width + 'px'; f.style.borderRadius = (lr.height / 2) + 'px';
 f.style.padding = '0 ' + (getComputedStyle(lp).paddingRight || '10px');
 if (lcs) f.style.fontSize = lcs.fontSize;
+}
 wr.appendChild(f);
-/* sohbet alanının kenarından taşacaksa içeri kayar */
-try {
+/* mobilde sohbet alanının kenarından taşacaksa içeri kayar; masaüstünde tam tuşun ortasında kalır */
+if (!desk) try {
 const ca = document.getElementById('chat-area') || document.getElementById('chat-wrap');
 const cr = ca ? ca.getBoundingClientRect() : { left: 0, right: window.innerWidth };
 const hw = f.offsetWidth / 2, m = 6;
