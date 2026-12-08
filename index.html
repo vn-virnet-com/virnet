@@ -9626,7 +9626,7 @@ let x0 = 0, y0 = 0, lx = 0, ly = 0, on = false;
 const recOn = () => line.classList.contains('rec-on');
 area.addEventListener('touchstart', (e) => {
 const t = e.touches[0];
-on = !!t && e.touches.length === 1 && document.body.classList.contains('lv-admin') && !recOn() && !(e.target.closest && e.target.closest('#rec-ext'));
+on = !!t && e.touches.length === 1 && document.body.classList.contains('lv-admin') && !recOn() && !(e.target.closest && e.target.closest('#rec-ext, #tool-pad'));
 if (!on) return;
 x0 = lx = t.clientX; y0 = ly = t.clientY;
 }, { passive: true });
