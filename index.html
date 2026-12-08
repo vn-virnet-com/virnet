@@ -5013,11 +5013,14 @@ wr.classList.add('call-hide', 'call-wide');
 void wr.offsetWidth; T(() => wr.classList.remove('call-nt'), 60);
 return;
 }
-try { const tp = document.getElementById('tool-pad'); if (tp && tp.scrollTo) tp.scrollTo({ left: 0, behavior: 'smooth' }); } catch (e) {}
+const go = () => {
+if (callUi.target !== true) return;             /* kaydırma sürerken arama bittiyse hiçbir şey oynatma */
 callUiGeom();
 call.classList.add('live');                     /* 1) simge döner (.5s) */
 T(() => { wr.classList.add('call-hide'); }, 500);   /* 2) kısa bekleme: diğer tuşlar gizlenir */
 T(() => { callUiGeom(); wr.classList.add('call-wide'); }, 680); /* 3) tuş uzar, isim gelir */
+};
+if (window.__tpSlide0) window.__tpSlide0(go); else go();   /* önce sola kay, sonra animasyon */
 } else {
 call.classList.remove('live');                  /* 1) simge geri döner (.5s), arama kapanır */
 T(() => { wr.classList.remove('call-wide'); }, 500); /* 2) tuş küçülür */
@@ -9260,11 +9263,9 @@ const a = f.animate([
 ], { duration: 1600, easing: 'ease-in-out', fill: 'both' });
 a.onfinish = () => f.remove();
 }
-window.__tpLeapDelta = (delta) => {
-if (!delta) return;
-if (pad.scrollLeft > 1 && !dg) goPage(0, () => setTimeout(() => leapPop(delta), 60));
-else leapPop(delta);
-};
+/* sağ sayfadaysak sola kay, bitince cb çalışır (leap ve arama animasyonu ortak kullanır) */
+window.__tpSlide0 = (cb) => { if (pad.scrollLeft > 1 && !dg) goPage(0, () => setTimeout(cb, 60)); else cb(); };
+window.__tpLeapDelta = (delta) => { if (delta) window.__tpSlide0(() => leapPop(delta)); };
 pad.addEventListener('pointerdown', (e) => {
 stopGlide(); noClickUntil = 0; dg = null;
 if (e.pointerType === 'mouse' && e.button !== 0) return;
