@@ -102,7 +102,7 @@ html.vn-fs #vn-sysbar { display: flex; position: relative; }
 #vn-sysbar .vs-lw .vs-c { width: 17px; height: 17px; min-width: 17px; flex: 0 0 17px; align-self: center; box-sizing: border-box; padding: 0; justify-content: center; overflow: hidden; border-radius: 50%; background: var(--send-bg); opacity: 1; font-weight: 700; }
 #vn-sysbar .vs-lw .vs-c > span { color: var(--send-ico); display: inline-block; font-size: 11.5px; line-height: 1; white-space: nowrap; }
 #vn-sysbar .vs-lw .vs-c.d2 > span { font-size: 9px; letter-spacing: -.2px; }
-#vn-sysbar .vs-lw .vs-l { flex: 0 0 auto; align-self: center; display: flex; align-items: center; gap: 4px; box-sizing: border-box; height: 17px; margin: 0; padding: 0 8px 0 2.5px; border-radius: 999px; background: #fff59d; color: #000; font-family: 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 11.5px; font-weight: 700; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 1; }
+#vn-sysbar .vs-lw .vs-l { flex: 0 0 auto; align-self: center; display: flex; align-items: center; gap: 3px; box-sizing: border-box; height: 17px; margin: 0; padding: 0 8px 0 1px; border-radius: 999px; background: #fff59d; color: #000; font-family: 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 11.5px; font-weight: 700; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 1; }
 #vn-sysbar .vs-l svg { display: block; flex: 0 0 auto; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 #vn-sysbar .vs-l > span { display: block; height: auto; line-height: 1; white-space: nowrap; }
 #vn-sysbar .vs-bat { gap: 4px; }
@@ -111,11 +111,8 @@ html.vn-fs #vn-sysbar { display: flex; position: relative; }
 #vn-sysbar .vs-bt:empty { display: none; }
 #vn-sysbar .vs-bat { padding: 0 6px; margin: 0 -6px; }
 #vn-sysbar .vs-bat svg { height: 13px; }
-#vn-sysbar .vs-r { padding-right: 24px; }
-#vn-sysbar .vs-m { position: absolute; right: 0; top: 0; width: 38px; height: 100%; box-sizing: border-box; padding-left: 7px; z-index: 2; display: none; align-items: center; justify-content: flex-start; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-#vn-sysbar .vs-m.on { display: flex; }
-#vn-sysbar .vs-m i { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; box-sizing: border-box; width: 16px; height: 16px; border-radius: 999px; background: #4a1d96; }
-#vn-sysbar .vs-m i svg { width: 10px; height: 10px; }
+#vn-sysbar .vs-r { padding-right: 0; }
+#vn-sysbar .vs-r .vs-t { height: 17px; align-self: center; box-sizing: border-box; padding: 0 8px; border-radius: 999px; background: #fff; color: #000; font-weight: 700; justify-content: center; opacity: 1; }
 #vn-cal { position: fixed; z-index: 12650; top: calc(var(--vn-sb, 0px) + 4px); left: 8px; width: 244px; box-sizing: border-box; padding: 10px 10px 12px; display: none; background: var(--c-111); color: var(--c-fff); border: 1px solid var(--c-33); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.55); -webkit-user-select: none; user-select: none; font-size: 12.5px; }
 #vn-cal.show { display: block; animation: vnCalIn .14s ease-out; }
 @keyframes vnCalIn { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
@@ -494,14 +491,14 @@ background: var(--accent); color: var(--on-accent); border-left: 1px solid var(-
 @keyframes recblink { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
 #tool-row { display: grid; grid-template-rows: 1fr; transition: none; }
 #tool-in { min-height: 0; overflow: hidden; }
-#tool-pad { --tb-h: 18px; --tb-w: 36px; --tp-gap: 6px; display: flex; justify-content: flex-start; align-items: center; gap: var(--tp-gap); padding: 4px 10px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+#tool-pad { --tb-h: 18px; --tb-w: 42px; --tp-gap: 9px; display: flex; justify-content: flex-start; align-items: center; gap: var(--tp-gap); padding: 4px 10px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 #tool-pad::-webkit-scrollbar { display: none; }
 #tool-pad.tp-fit { justify-content: space-evenly; gap: 0; overflow-x: hidden; }
 #tool-pad .tb svg { width: 16px; height: 16px; }
 #tool-pad #tb-photo svg { width: 17px; height: 17px; }
 #tool-pad #tb-cam svg { width: 19px; height: 19px; }
 @media (min-width: 769px) {
-#tool-pad { --tb-h: 26px; --tb-w: 44px; --tp-gap: 8px; }
+#tool-pad { --tb-h: 26px; --tb-w: 50px; --tp-gap: 11px; }
 #tool-pad .tb svg { width: 21px; height: 21px; }
 #tool-pad #tb-photo svg { width: 22px; height: 22px; }
 #tool-pad #tb-cam svg { width: 24px; height: 24px; }
@@ -1817,8 +1814,9 @@ transition: opacity .12s ease;
 #input-wrapper.call-wide:not(.mx-on) #tool-pad #tb-call .cl-name { opacity: 1; transition: opacity .2s ease .18s; }
 #input-wrapper.call-nt #tool-pad #tb-call, #input-wrapper.call-nt #tool-pad :is(#tb-photo, #tb-cam, #mic-btn), #input-wrapper.call-nt #tool-pad #tb-call .cl-name { transition: none !important; }
 </style>
-<style id="vn-leapcoin">#vn-sysbar .vs-l svg { width: 12px; height: 12px; stroke-width: 1; }
-@media (min-width: 769px) { #vn-sysbar .vs-lw .vs-l { font-size: 10.5px; } }</style>
+<style id="vn-leapcoin">#vn-sysbar .vs-l svg { width: 15px; height: 15px; stroke-width: 1; }
+#vn-sysbar .vs-lw .vs-l, #vn-sysbar .vs-lw .vs-l > span { font-size: 11.5px; line-height: 1; }
+#vn-sysbar .vs-lw .vs-c:not(.d2) > span { font-size: 11.5px; line-height: 1; }</style>
 </head>
 <body>
 <div id="pin-lock" class="show" role="dialog" aria-modal="true" aria-label="PIN">
@@ -9088,7 +9086,7 @@ let last = '';
 function fit() {
 const W = pad.clientWidth;
 if (!W) return;
-const bw0 = mqD.matches ? 44 : 36, g = mqD.matches ? 8 : 6;
+const bw0 = mqD.matches ? 50 : 42, g = mqD.matches ? 11 : 9;
 let N = 0;
 IDS.forEach((id) => { const el = document.getElementById(id); if (el && getComputedStyle(el).display !== 'none') N++; });
 if (!N) return;
@@ -11425,10 +11423,8 @@ else { calM += dd; if (calM < 0) { calM = 11; calY--; } else if (calM > 11) { ca
 calRender();
 });
 cal.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-bar.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.vs-c, .vs-m')) e.preventDefault(); }, true);
+bar.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.vs-c')) e.preventDefault(); }, true);
 bar.addEventListener('click', function (e) {
-var mb = e.target.closest ? e.target.closest('.vs-m') : null;
-if (mb) { e.stopPropagation(); try { if (window.__vnShadeOpen) window.__vnShadeOpen(); } catch (er) {} try { if (V && typeof V.openShade === 'function') V.openShade(); } catch (er) {} return; }
 var c = e.target.closest ? e.target.closest('.vs-c') : null;
 if (!c) return;
 e.stopPropagation();
@@ -11437,7 +11433,7 @@ if (cal.classList.contains('show')) calClose(); else calOpen();
 document.addEventListener('click', function (e) {
 if (cal.classList.contains('show') && !(e.target.closest && e.target.closest('#vn-cal, .vs-c'))) calClose();
 }, true);
-var elC, elL, elN, elB, elT, elBt, elM, c = {};
+var elC, elL, elN, elB, elT, elBt, c = {};
 function leapCenter() {
 try {
 if (!elL) return;
@@ -11462,8 +11458,8 @@ function leapChip(t) { try { if (!elL || elL.getAttribute('data-v') === t) retur
 window.__vnLeapChip = leapChip;
 function build() {
 var pk = document.getElementById('vc-pill');
-bar.innerHTML = '<span class="vs-lw"><span class="vs-c"></span><span class="vs-l" aria-label="Leap"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#ffb938" stroke="#b86100" stroke-width="1"/><circle cx="8" cy="8" r="4.9" fill="none" stroke="#fff4bf" stroke-opacity=".85" stroke-width="1"/><path d="M6.7 5.4v5.1h3.2" fill="none" stroke="#8a4600" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>0</span></span></span><span class="vs-r"><span class="vs-bt"></span><span class="vs-net"></span><span class="vs-leaf"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20C4 10 10 4 20 4C20 14 14 20 4 20Z"/><path d="M4 20L14.5 9.5" style="stroke:var(--c-000)" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg></span><span class="vs-bat"></span><span class="vs-t"></span></span><span class="vs-m" aria-label="Müzik"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></i></span>';
-elC = bar.querySelector('.vs-c'); elL = bar.querySelector('.vs-l'); elN = bar.querySelector('.vs-net'); elBt = bar.querySelector('.vs-bt'); elB = bar.querySelector('.vs-bat'); elT = bar.querySelector('.vs-t'); elM = bar.querySelector('.vs-m');
+bar.innerHTML = '<span class="vs-lw"><span class="vs-c"></span><span class="vs-l" aria-label="Leap"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#ffb938" stroke="#b86100" stroke-width="1"/><circle cx="8" cy="8" r="4.9" fill="none" stroke="#fff4bf" stroke-opacity=".85" stroke-width="1"/><path d="M6.7 5.4v5.1h3.2" fill="none" stroke="#8a4600" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>0</span></span></span><span class="vs-r"><span class="vs-bt"></span><span class="vs-net"></span><span class="vs-leaf"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20C4 10 10 4 20 4C20 14 14 20 4 20Z"/><path d="M4 20L14.5 9.5" style="stroke:var(--c-000)" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg></span><span class="vs-bat"></span><span class="vs-t"></span></span>';
+elC = bar.querySelector('.vs-c'); elL = bar.querySelector('.vs-l'); elN = bar.querySelector('.vs-net'); elBt = bar.querySelector('.vs-bt'); elB = bar.querySelector('.vs-bat'); elT = bar.querySelector('.vs-t');
 try { var lw0 = bar.querySelector('.vs-lw'); if (pk && lw0) lw0.appendChild(pk); else if (typeof vcPlace === 'function') vcPlace(); } catch (e) {}
 c = {};
 }
@@ -11520,7 +11516,6 @@ put('bt', elBt, o.bt ? btIcon() : '', true);
 put('n', elN, net, true);
 put('b', elB, b, true);
 clockNow();
-try { var own = (typeof curAud !== 'undefined' && curAud && !curAud.paused); if (!elM || !bar.contains(elM)) elM = bar.querySelector('.vs-m'); if (elM) elM.classList.toggle('on', !!o.mus && !own); } catch (er) {}
 }
 function dayCenter() {
 try {
@@ -11589,28 +11584,6 @@ var e = els();
 if (e.cover && e.cover.classList.contains('show') && e.ceye) e.ceye.click();
 } catch (err) {}
 };
-})();
-(function vnShadeFocus() {
-var last = null, at = 0, hid = false;
-function editable(el) { return !!el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable) && !el.disabled && !el.readOnly; }
-document.addEventListener('visibilitychange', function () { if (document.hidden) { hid = true; last = null; } });
-window.addEventListener('blur', function () {
-var el = document.activeElement;
-if (editable(el)) { last = el; at = Date.now(); hid = !!document.hidden; }
-}, false);
-function back() {
-var el = last; last = null;
-if (window.__vnShadeOwn) return;
-if (!el || hid || document.hidden || Date.now() - at > 30000 || !el.isConnected || !editable(el)) return;
-if (document.documentElement.classList.contains('pin-locked')) return;
-var cv = document.getElementById('privacy-cover'); if (cv && cv.classList.contains('show')) return;
-try { el.blur(); } catch (e) {}
-setTimeout(function () {
-try { el.focus({ preventScroll: true }); } catch (e) {}
-try { if (window.VNApp && typeof window.VNApp.showIme === 'function') window.VNApp.showIme(); } catch (e) {}
-}, 60);
-}
-window.addEventListener('focus', function () { setTimeout(back, 80); });
 })();
 (function vnFaceDown() {
 var since = 0, fired = false;
@@ -11995,36 +11968,6 @@ html .vc-pill .vc-n.long > span { animation: none !important; transform: none !i
 @keyframes vcOut { from { opacity: 1; transform: scale(1); max-width: 240px; } to { opacity: 0; transform: scale(.3); max-width: 0; padding-left: 0; padding-right: 0; } }
 html #vn-sysbar .vs-lw > #vc-pill.show.vc-out { animation: vcOut .28s cubic-bezier(.3,.8,.25,1) forwards; pointer-events: none; overflow: hidden; }
 </style>
-<script>
-(function vnShadeIme() {
-var el = null, first = false, armed = false, off = null;
-function editable(e) { return !!e && (e.tagName === 'TEXTAREA' || e.tagName === 'INPUT' || e.isContentEditable) && !e.disabled && !e.readOnly; }
-function stop() { el = null; first = false; armed = false; window.__vnShadeOwn = false; clearTimeout(off); try { if (window.VNApp && typeof window.VNApp.shadeDone === 'function') window.VNApp.shadeDone(); } catch (e) {} }
-window.__vnShadeOpen = function () {
-var a = document.activeElement;
-el = editable(a) ? a : null; first = true; armed = true;
-try { if (window.VNApp && typeof window.VNApp.kbWas === 'function') window.VNApp.kbWas(!!el); } catch (e) {}
-window.__vnShadeOwn = !!el;
-clearTimeout(off); off = setTimeout(stop, 600000);
-};
-window.__vnRefocus = function () {
-try {
-if (!el || !el.isConnected || document.hidden) return;
-var cv = document.getElementById('privacy-cover');
-if (document.documentElement.classList.contains('pin-locked') || (cv && cv.classList.contains('show'))) { stop(); return; }
-var a = document.activeElement;
-if (a !== el && editable(a)) { stop(); return; }
-var had = (a === el);
-if (!had) { try { el.focus({ preventScroll: true }); } catch (e) {} }
-if (first || !had) { first = false; if (window.VNApp && typeof window.VNApp.showIme === 'function') window.VNApp.showIme(); }
-} catch (e) {}
-};
-window.__vnShadeEnd = function () { stop(); };
-['touchstart', 'pointerdown', 'mousedown'].forEach(function (ev) { document.addEventListener(ev, function () { if (el && armed) stop(); }, true); });
-window.addEventListener('focus', function () { if (el) window.__vnRefocus(); });
-document.addEventListener('visibilitychange', function () { if (el && !document.hidden) window.__vnRefocus(); });
-})();
-</script>
 <style id="vn-callchip-fix-desktop">
 /* SADECE masaüstü (>=769px): arama etiketi isminde Ğ İ Ş gibi harflerin üst işaretleri kesilmesin, isim dikeyde ortalansın, boyut mobille aynı olsun. Mobile dokunmaz. */
 @media (min-width: 769px) {
