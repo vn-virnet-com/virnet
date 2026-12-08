@@ -1817,6 +1817,18 @@ transition: opacity .12s ease;
 <style id="vn-leapcoin">#vn-sysbar .vs-l svg { width: 15px; height: 15px; stroke-width: 1; }
 #vn-sysbar .vs-lw .vs-l, #vn-sysbar .vs-lw .vs-l > span { font-size: 11.5px; line-height: 1; }
 #vn-sysbar .vs-lw .vs-c:not(.d2) > span { font-size: 11.5px; line-height: 1; }</style>
+<style id="vn-strip2">
+html.vn-fs #vn-sysbar { position: absolute; top: 0; left: 0; right: 0; z-index: 20; justify-content: center; padding: 0 12px; background: color-mix(in srgb, var(--c-000) 55%, transparent); }
+html.vn-fs #vn-sysbar .vs-r { display: none !important; }
+html.vn-fs #vn-sysbar .vs-lw { flex: 0 1 auto; margin: 0; padding: 0; justify-content: center; }
+html.vn-fs #vn-sysbar .vs-lw .vs-c { width: auto; min-width: 17px; flex: 0 0 auto; padding: 0 8px; border-radius: 999px; }
+html.vn-fs #vn-sysbar .vs-lw .vs-c > span, html.vn-fs #vn-sysbar .vs-lw .vs-c.d2 > span { font-size: 11.5px; letter-spacing: 0; }
+html.vn-fs #vn-sysbar #refresh-btn { position: relative; pointer-events: auto; display: inline-flex; flex: 0 0 17px; align-items: center; justify-content: center; align-self: center; box-sizing: border-box; width: 17px; height: 17px; min-width: 17px; padding: 0; margin: 0; border-radius: 50%; background: var(--send-bg); color: var(--send-ico); }
+html.vn-fs #vn-sysbar #refresh-btn::after { content: ''; position: absolute; inset: -8px; }
+html.vn-fs #vn-sysbar #refresh-btn svg { width: 10px; height: 10px; }
+html.vn-fs #chat-area { padding-top: calc(var(--vn-sb, 0px) + 10px); scroll-padding-top: calc(var(--vn-sb, 0px) + 10px); }
+html.vn-fs #strip-stack { top: var(--vn-sb, 0px); }
+</style>
 </head>
 <body>
 <div id="pin-lock" class="show" role="dialog" aria-modal="true" aria-label="PIN">
@@ -4043,7 +4055,8 @@ try { stripBottomSync(); } catch (e) {}
 const area = document.getElementById('chat-area');
 if (!area) return;
 const inset = stripH();
-const want = inset ? inset + 8 : 8;
+const sbB = document.documentElement.classList.contains('vn-fs') ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vn-sb')) || 0) : 0;
+const want = sbB + (inset ? inset + 8 : 8);
 if (parseFloat(area.style.paddingTop || 8) === want) return;
 const dist = area.scrollHeight - area.scrollTop - area.clientHeight;
 area.style.paddingTop = want + 'px';
@@ -7118,6 +7131,7 @@ const x = document.getElementById('onotes-btn');
 if (!x || !x.parentNode) return;
 ['eye-btn', 'notes-btn', 'refresh-btn', 'live-toggle'].forEach((id) => {
 const el = document.getElementById(id);
+if (id === 'refresh-btn' && document.documentElement.classList.contains('vnapp')) return;
 if (el && el.parentNode !== x.parentNode) x.parentNode.insertBefore(el, x);
 });
 if (window.__mxFit) window.__mxFit();
@@ -9088,7 +9102,7 @@ const W = pad.clientWidth;
 if (!W) return;
 const bw0 = mqD.matches ? 50 : 42, g = mqD.matches ? 11 : 9;
 let N = 0;
-IDS.forEach((id) => { const el = document.getElementById(id); if (el && getComputedStyle(el).display !== 'none') N++; });
+IDS.forEach((id) => { const el = document.getElementById(id); if (el && pad.contains(el) && getComputedStyle(el).display !== 'none') N++; });
 if (!N) return;
 let fitAll = false, bw = bw0;
 if (N * bw0 + (N - 1) * g + 2 * PAD <= W) fitAll = true;
@@ -11208,7 +11222,7 @@ if (!V || typeof V.sys !== 'function' || typeof V.barDp !== 'function') return;
 var bar = document.getElementById('vn-sysbar'); if (!bar) return;
 var de = document.documentElement, curH = 0, last = '';
 function setH() {
-var h = 0; try { h = V.barDp() | 0; } catch (e) {}
+var h = 0; try { h = 30; } catch (e) {}
 if (h < 12) { if (curH) { de.classList.remove('vn-fs'); de.style.removeProperty('--vn-sb'); curH = 0; } return; }
 h = Math.max(16, h);
 if (h !== curH) { curH = h; de.style.setProperty('--vn-sb', h + 'px'); de.classList.add('vn-fs'); try { if (typeof layoutNotesPop === 'function') layoutNotesPop(); } catch (e) {} }
@@ -11458,8 +11472,10 @@ function leapChip(t) { try { if (!elL || elL.getAttribute('data-v') === t) retur
 window.__vnLeapChip = leapChip;
 function build() {
 var pk = document.getElementById('vc-pill');
+try { var rbk = document.getElementById('refresh-btn'), shl = document.getElementById('status-left'); if (rbk && shl && bar.contains(rbk)) shl.appendChild(rbk); } catch (e) {}
 bar.innerHTML = '<span class="vs-lw"><span class="vs-c"></span><span class="vs-l" aria-label="Leap"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#ffb938" stroke="#b86100" stroke-width="1"/><circle cx="8" cy="8" r="4.9" fill="none" stroke="#fff4bf" stroke-opacity=".85" stroke-width="1"/><path d="M6.7 5.4v5.1h3.2" fill="none" stroke="#8a4600" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>0</span></span></span><span class="vs-r"><span class="vs-bt"></span><span class="vs-net"></span><span class="vs-leaf"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20C4 10 10 4 20 4C20 14 14 20 4 20Z"/><path d="M4 20L14.5 9.5" style="stroke:var(--c-000)" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg></span><span class="vs-bat"></span><span class="vs-t"></span></span>';
 elC = bar.querySelector('.vs-c'); elL = bar.querySelector('.vs-l'); elN = bar.querySelector('.vs-net'); elBt = bar.querySelector('.vs-bt'); elB = bar.querySelector('.vs-bat'); elT = bar.querySelector('.vs-t');
+try { var rb0 = document.getElementById('refresh-btn'), lw1 = bar.querySelector('.vs-lw'); if (rb0 && lw1) lw1.appendChild(rb0); } catch (e) {}
 try { var lw0 = bar.querySelector('.vs-lw'); if (pk && lw0) lw0.appendChild(pk); else if (typeof vcPlace === 'function') vcPlace(); } catch (e) {}
 c = {};
 }
@@ -11539,7 +11555,7 @@ function clockNow() {
 if (!elT || !elC || !bar.contains(elT)) return;
 var d = new Date(), p2 = function (n) { return ('0' + n).slice(-2); };
 var pc = c.c;
-put('c', elC, '<span>' + d.getDate() + '</span>', true);
+put('c', elC, '<span>' + d.getDate() + ' ' + MN[d.getMonth()].slice(0, 3) + '</span>', true);
 elC.classList.toggle('d2', d.getDate() > 9);
 try { if (typeof leapVal !== 'undefined') leapChip(leapFmt(leapVal)); } catch (e) {}
 calChipPaint();
