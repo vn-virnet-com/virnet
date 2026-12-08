@@ -517,7 +517,7 @@ user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; trans
 }
 .tb:active { background: var(--c-33); }
 #tool-row { position: relative; z-index: 2; }
-.leap-pop { position: absolute; z-index: 1; pointer-events: none; white-space: nowrap; color: var(--warn); font: 700 13px/1 'Lexend', system-ui, sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,.5); transform: translate(-50%, 0); }
+.leap-pop { position: absolute; z-index: 1; pointer-events: none; white-space: nowrap; color: var(--warn); font: 700 13px/1 'Lexend', system-ui, sans-serif; font-variant-numeric: tabular-nums; padding: 3px 7px; border-radius: 999px; background: color-mix(in srgb, var(--c-111) 72%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--warn) 22%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); transform: translate(-50%, 0); }
 #tool-pad .tb.tb-wide { width: auto; min-width: var(--tb-w); padding: 0 10px; gap: 5px; }
 #tool-pad #tb-leap { cursor: default; }
 #tool-pad #tb-leap:active { background: var(--c-22); }
@@ -9208,6 +9208,9 @@ was = u;
 function leapPop(delta) {
 const lp = document.getElementById('tb-leap'), wr = document.getElementById('input-wrapper');
 if (!lp || !wr || !vis(lp) || !lp.animate) return;
+/* yazı yazılırken tuşlar soluk ya da şerit gizliyse rakam çıkmaz */
+if (wr.classList.contains('has-text') || wr.classList.contains('has-text2')) return;
+const tr = document.getElementById('tool-row'); if (tr && getComputedStyle(tr).visibility === 'hidden') return;
 const lr = lp.getBoundingClientRect(), r = wr.getBoundingClientRect();
 if (!lr.width) return;
 const f = document.createElement('span');
