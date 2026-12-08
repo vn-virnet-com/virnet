@@ -9134,22 +9134,29 @@ const setP = (el, k, v, imp) => { if (el.style.getPropertyValue(k) !== v) el.sty
 function fit() {
 const W = pad.clientWidth;
 if (!W) return;
-setP(pad, '--tb-w', (mqD.matches ? 44 : 36) + 'px');
+const bw = mqD.matches ? 44 : 36, g = mqD.matches ? 11 : 9;
+setP(pad, '--tb-w', bw + 'px');
+setP(pad, '--tp-gap', g + 'px');
 if (pad.classList.contains('tp-fit')) pad.classList.remove('tp-fit');
 const it = Array.prototype.filter.call(pad.querySelectorAll(':scope > .tb-grp > *'), vis);
 if (!it.length) return;
 const li = it.indexOf(document.getElementById('tb-leap'));
 const p1 = li >= 0 ? it.slice(0, li + 1) : it, p2 = li >= 0 ? it.slice(li + 1) : [];
-const sum = (a) => a.reduce((t, el) => t + el.offsetWidth, 0);
-const g1 = p1.length > 1 ? Math.max(2, (W - 2 * PAD - sum(p1)) / (p1.length - 1)) : 0;
-setP(pad, '--tp-gap', g1.toFixed(2) + 'px');
-p1.forEach((el) => setP(el, 'margin-left', '', ''));
+/* her sayfada aralık sabit; tuşlar o sayfanın boş alanına göre genişler.
+   genişlik ölçümü tuşların anlık hâlinden (ör. uzamış arama tuşu) bağımsızdır: yazılı tuşlar (takvim, leap) kendi yazısı kadar, diğerleri eşit pay alır */
+const isW = (el) => el.classList.contains('tb-wide');
+const lay = (arr) => {
+const nN = arr.filter((el) => !isW(el)).length;
+const sw = arr.filter(isW).reduce((t, el) => t + el.offsetWidth, 0);
+const w = nN ? Math.max(24, (W - 2 * PAD - sw - (arr.length - 1) * g) / nN) : 0;
+arr.forEach((el) => { if (!isW(el)) setP(el, '--tb-w', (Math.floor(w * 10) / 10) + 'px'); });
+};
+lay(p1);
+p1.forEach((el) => setP(el, 'margin-left', ''));
 if (p2.length) {
-const s2 = sum(p2);
-const g2 = p2.length > 1 ? Math.max(2, (W - 2 * PAD - s2) / (p2.length - 1)) : 0;
-/* 1. sayfanın son tuşu W-PAD'de biter; 2. sayfa W+PAD'den başlar (tek tuşsa ortalanır) */
-const first = p2.length > 1 ? 2 * PAD : PAD + (W - s2) / 2;
-p2.forEach((el, k) => setP(el, 'margin-left', ((k ? g2 : first) - g1).toFixed(2) + 'px', 'important'));
+lay(p2);
+/* 1. sayfanın son tuşu W-PAD'de biter; 2. sayfa W+PAD'den başlar */
+p2.forEach((el, k) => setP(el, 'margin-left', k ? '' : (2 * PAD - g) + 'px', k ? '' : 'important'));
 }
 const wr = document.getElementById('input-wrapper');
 if (wr && wr.classList.contains('call-wide') && typeof callUiGeom === 'function') setTimeout(callUiGeom, 320);
