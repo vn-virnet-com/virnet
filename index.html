@@ -9193,7 +9193,7 @@ const wr = document.getElementById('input-wrapper');
 if (wr && wr.classList.contains('call-wide') && typeof callUiGeom === 'function') setTimeout(callUiGeom, 320);
 }
 let raf = 0;
-const later = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; fit(); }); };
+const later = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; fit(); settle(true); }); };
 if (window.ResizeObserver) new ResizeObserver(later).observe(pad);
 if (window.MutationObserver) {
 new MutationObserver(later).observe(pad, { attributes: true, subtree: true, attributeFilter: ['class', 'style', 'hidden'] });
@@ -9314,6 +9314,20 @@ goPage(Math.abs(moved) > 18 ? (moved > 0 ? max : 0) : Math.abs(v) > 0.15 ? (v > 
 window.addEventListener('pointerup', dragEnd, true);
 window.addEventListener('pointercancel', dragEnd, true);
 pad.addEventListener('click', (e) => { if (Date.now() < noClickUntil) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+/* şerit hiçbir zaman iki sayfanın arasında kalmasın: sayfa/sekme değişince, yerleşim değişince ya da
+   tarayıcının kendi kaydırması yarıda bırakınca en yakın sayfaya oturt */
+function settle(instant) {
+if (dg || glide) return;
+const W = pad.clientWidth; if (!W) return;
+const max = maxScroll(), s = pad.scrollLeft, to = s > max / 2 ? max : 0;
+if (Math.abs(s - to) <= 1) return;
+if (instant) pad.scrollLeft = to; else goPage(to);
+}
+let settleT = 0;
+pad.addEventListener('scroll', () => { clearTimeout(settleT); settleT = setTimeout(() => settle(false), 140); }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) settle(true); });
+window.addEventListener('pageshow', () => settle(true));
+window.addEventListener('transitionend', (e) => { if (e.target && e.target.id === 'slider') settle(true); }, true);
 later();
 })();
 (function initOfflineNote() {
