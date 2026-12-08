@@ -518,9 +518,10 @@ user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; trans
 #tool-pad .tb.tb-wide { width: auto; min-width: var(--tb-w); padding: 0 10px; gap: 5px; }
 #tool-pad #tb-leap { cursor: default; }
 #tool-pad #tb-leap:active { background: var(--c-22); }
-#tool-pad #tb-leap svg { width: 14px; height: 14px; }
+#tool-pad #tb-leap { --lp-gap: 3px; padding-left: var(--lp-gap); }
+#tool-pad #tb-leap svg { width: calc(var(--tb-h) - 2 * var(--lp-gap)); height: calc(var(--tb-h) - 2 * var(--lp-gap)); stroke-width: 2.2; }
 .tb-txt { display: inline-block; font: 700 12px/1 'Lexend', system-ui, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
-@media (min-width: 769px) { .tb-txt { font-size: 13.5px; } #tool-pad #tb-leap svg { width: 18px; height: 18px; } #tool-pad .tb.tb-wide { padding: 0 13px; } }
+@media (min-width: 769px) { .tb-txt { font-size: 13.5px; } #tool-pad #tb-leap { --lp-gap: 4px; } #tool-pad .tb.tb-wide { padding: 0 13px; } }
 #input-wrapper.chat-off #tb-cal { pointer-events: auto; }
 .tb svg { width: 18px; height: 18px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 /* şeride taşınan tuşlar (göz, not, yenile, canlı mesaj, çevrimdışı not) */
@@ -2057,8 +2058,8 @@ else { root.classList.add('pin-locked'); }
     </div>
         <div id="tool-row"><div id="tool-in"><div id="tool-pad">
       <div class="tb-grp">
+        <button type="button" class="tb tb-wide" id="tb-leap" aria-label="Leap"><svg viewBox="2 2 20 20" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10.2 8v8h4.6"/></svg><span class="tb-txt">0</span></button>
         <button type="button" class="tb tb-wide" id="tb-cal" aria-label="Takvim"><span class="tb-txt"></span></button>
-        <button type="button" class="tb tb-wide" id="tb-leap" aria-label="Leap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10.2 8v8h4.6"/></svg><span class="tb-txt">0</span></button>
         <button type="button" class="tb" id="tb-photo" aria-label="Fotoğraf gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></button>
         <button type="button" class="tb" id="tb-cam" aria-label="Fotoğraf çek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
         <button type="button" class="tb" id="tb-call" aria-label="Ara"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span class="cl-name" aria-hidden="true"></span></button>
@@ -7159,10 +7160,11 @@ if (!x || !x.parentNode) return;
 const el = document.getElementById(id);
 if (el && el.parentNode !== x.parentNode) x.parentNode.insertBefore(el, x);
 });
-/* sıra: göz, yenile, not, canlı mesaj, çevrimdışı not */
+/* sıra: göz, leap, takvim, yenile, not, canlı mesaj, çevrimdışı not */
 {
-const eyeEl = document.getElementById('eye-btn'), rfEl = document.getElementById('refresh-btn');
-if (eyeEl && rfEl && eyeEl.parentNode === x.parentNode && rfEl.parentNode === x.parentNode && eyeEl.nextElementSibling !== rfEl) x.parentNode.insertBefore(rfEl, eyeEl.nextSibling);
+const ch = ['eye-btn', 'tb-leap', 'tb-cal', 'refresh-btn'].map((id) => document.getElementById(id)).filter((el) => el);
+if (ch.length && ch[0].parentNode !== x.parentNode) x.parentNode.insertBefore(ch[0], x);
+for (let i = 1; i < ch.length; i++) { const pv = ch[i - 1]; if (pv.nextElementSibling !== ch[i]) x.parentNode.insertBefore(ch[i], pv.nextSibling); }
 }
 if (window.__mxFit) window.__mxFit();
 }
@@ -11298,7 +11300,7 @@ var hasV = !!(V && typeof V.sys === 'function' && typeof V.barDp === 'function')
 var bar = document.getElementById('vn-sysbar'); if (!bar) return;
 var de = document.documentElement, curH = 0, last = '';
 function setH() {
-var h = 0; try { h = hasV ? 30 : 0; } catch (e) {}
+var h = 0; /* üst şerit kaldırıldı */
 if (h < 12) { if (curH) { de.classList.remove('vn-fs'); de.style.removeProperty('--vn-sb'); curH = 0; } return; }
 h = Math.max(16, h);
 if (h !== curH) { curH = h; de.style.setProperty('--vn-sb', h + 'px'); de.classList.add('vn-fs'); try { if (typeof layoutNotesPop === 'function') layoutNotesPop(); } catch (e) {} }
