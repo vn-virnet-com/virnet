@@ -123,6 +123,10 @@ html.vn-fs #vn-sysbar { display: flex; position: relative; }
 #vn-cal .cal-t { flex: 1; height: 30px; border-radius: 10px; font-size: 13.5px; }
 #vn-cal .cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
 #vn-cal .cal-w { color: var(--c-88); font-size: 10.5px; font-weight: 700; line-height: 22px; }
+#vn-cal .cal-w { line-height: 26px; }
+#vn-cal .cal-g { row-gap: 4px; }
+#vn-cal .cal-d { line-height: 34px; border-radius: 17px; }
+#vn-cal .cal-d.today, #vn-cal .cal-d.ev { justify-self: center; width: 34px; }
 #vn-cal .cal-d { line-height: 28px; border-radius: 50%; font-variant-numeric: tabular-nums; }
 #vn-cal .cal-d.wk { color: var(--c-88); }
 #vn-cal .cal-d.today { background: var(--accent); color: var(--on-accent); font-weight: 700; }
@@ -511,6 +515,13 @@ display: flex; align-items: center; justify-content: center; cursor: pointer; to
 user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: background-color .12s ease, opacity .15s ease;
 }
 .tb:active { background: var(--c-33); }
+#tool-pad .tb.tb-wide { width: auto; min-width: var(--tb-w); padding: 0 10px; gap: 5px; }
+#tool-pad #tb-leap { cursor: default; }
+#tool-pad #tb-leap:active { background: var(--c-22); }
+#tool-pad #tb-leap svg { width: 14px; height: 14px; }
+.tb-txt { display: inline-block; font: 700 12px/1 'Lexend', system-ui, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+@media (min-width: 769px) { .tb-txt { font-size: 13.5px; } #tool-pad #tb-leap svg { width: 18px; height: 18px; } #tool-pad .tb.tb-wide { padding: 0 13px; } }
+#input-wrapper.chat-off #tb-cal { pointer-events: auto; }
 .tb svg { width: 18px; height: 18px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 /* şeride taşınan tuşlar (göz, not, yenile, canlı mesaj, çevrimdışı not) */
 #tool-pad #eye-btn, #tool-pad #notes-btn, #tool-pad #refresh-btn, #tool-pad #live-toggle, #tool-pad #onotes-btn { justify-content: center; flex: 0 0 auto; box-sizing: border-box; width: var(--tb-w); height: var(--tb-h); padding: 0 !important; margin: 0 !important; border-radius: calc(var(--tb-h) / 2); background: var(--c-22); color: var(--c-cc); }
@@ -2046,6 +2057,8 @@ else { root.classList.add('pin-locked'); }
     </div>
         <div id="tool-row"><div id="tool-in"><div id="tool-pad">
       <div class="tb-grp">
+        <button type="button" class="tb tb-wide" id="tb-cal" aria-label="Takvim"><span class="tb-txt"></span></button>
+        <button type="button" class="tb tb-wide" id="tb-leap" aria-label="Leap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10.2 8v8h4.6"/></svg><span class="tb-txt">0</span></button>
         <button type="button" class="tb" id="tb-photo" aria-label="Fotoğraf gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></button>
         <button type="button" class="tb" id="tb-cam" aria-label="Fotoğraf çek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
         <button type="button" class="tb" id="tb-call" aria-label="Ara"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span class="cl-name" aria-hidden="true"></span></button>
@@ -7142,11 +7155,15 @@ layoutPopFor(notesPop, notesBtn);
 function mxMove() {
 const x = document.getElementById('onotes-btn');
 if (!x || !x.parentNode) return;
-['eye-btn', 'notes-btn', 'refresh-btn', 'live-toggle'].forEach((id) => {
+['eye-btn', 'refresh-btn', 'notes-btn', 'live-toggle'].forEach((id) => {
 const el = document.getElementById(id);
-if (id === 'refresh-btn' && document.documentElement.classList.contains('vnapp')) return;
 if (el && el.parentNode !== x.parentNode) x.parentNode.insertBefore(el, x);
 });
+/* sıra: göz, yenile, not, canlı mesaj, çevrimdışı not */
+{
+const eyeEl = document.getElementById('eye-btn'), rfEl = document.getElementById('refresh-btn');
+if (eyeEl && rfEl && eyeEl.parentNode === x.parentNode && rfEl.parentNode === x.parentNode && eyeEl.nextElementSibling !== rfEl) x.parentNode.insertBefore(rfEl, eyeEl.nextSibling);
+}
 if (window.__mxFit) window.__mxFit();
 }
 function placeNotesBtn() {
@@ -9106,14 +9123,17 @@ else if (mqMobile.addListener) mqMobile.addListener(placeNotesBtn);
 (function initToolStrip() {
 const pad = document.getElementById('tool-pad');
 if (!pad) { window.__mxClose = () => {}; window.__mxFit = () => {}; return; }
-const IDS = ['tb-photo', 'tb-cam', 'tb-call', 'mic-wrap', 'eye-btn', 'notes-btn', 'refresh-btn', 'live-toggle', 'onotes-btn'];
+const IDS = ['tb-photo', 'tb-cam', 'tb-call', 'mic-wrap', 'eye-btn', 'refresh-btn', 'notes-btn', 'live-toggle', 'onotes-btn'];
 const PAD = 10;
 const mqD = window.matchMedia('(min-width: 769px)');
 let last = '';
 function fit() {
-const W = pad.clientWidth;
-if (!W) return;
+const W0 = pad.clientWidth;
+if (!W0) return;
 const bw0 = mqD.matches ? 50 : 42, g = mqD.matches ? 11 : 9;
+let ex = 0;
+['tb-cal', 'tb-leap'].forEach((id) => { const el = document.getElementById(id); if (el && pad.contains(el) && getComputedStyle(el).display !== 'none') ex += el.offsetWidth + g; });
+const W = W0 - ex;
 let N = 0;
 IDS.forEach((id) => { const el = document.getElementById(id); if (el && pad.contains(el) && getComputedStyle(el).display !== 'none') N++; });
 if (!N) return;
@@ -11274,11 +11294,11 @@ body.lv-admin .dm-st::after { content: ''; position: absolute; inset: -8px; bord
 </style>
 <script>(function vnSysbar() {
 var V = window.VNApp;
-if (!V || typeof V.sys !== 'function' || typeof V.barDp !== 'function') return;
+var hasV = !!(V && typeof V.sys === 'function' && typeof V.barDp === 'function');
 var bar = document.getElementById('vn-sysbar'); if (!bar) return;
 var de = document.documentElement, curH = 0, last = '';
 function setH() {
-var h = 0; try { h = 30; } catch (e) {}
+var h = 0; try { h = hasV ? 30 : 0; } catch (e) {}
 if (h < 12) { if (curH) { de.classList.remove('vn-fs'); de.style.removeProperty('--vn-sb'); curH = 0; } return; }
 h = Math.max(16, h);
 if (h !== curH) { curH = h; de.style.setProperty('--vn-sb', h + 'px'); de.classList.add('vn-fs'); try { if (typeof layoutNotesPop === 'function') layoutNotesPop(); } catch (e) {} }
@@ -11451,26 +11471,23 @@ s += '<div class="cal-li" data-k="' + it.k + '" style="background:' + CC[it.r.c]
 });
 cal.innerHTML = s + '</div>';
 }
-function calOpen(anchor) { calPast = false; var n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); calRender();
-var cw = document.getElementById('chat-wrap');
-var desk = !!(cw && window.matchMedia('(min-width: 769px)').matches);
-cal.style.left = desk ? Math.round(cw.getBoundingClientRect().left + 8) + 'px' : '';
-cal.classList.add('show');
-/* takvim, tıklanan takvim etiketinin (pil) yatay orta noktasına ortalanır; taşacaksa içeri kayar */
+function calPlace() {
+/* takvim: sohbet alanının altında, mesaj kutusunun hemen üstünde; soldan sağa kaplar, kenarlarda hafif boşluk */
 try {
-var a = anchor || document.querySelector('#vn-sysbar .vs-c');
-if (a) {
-var ar = a.getBoundingClientRect();
-if (ar.width > 0) {
-var w = cal.offsetWidth || 244, m = 8;
+var m = 8, cw = document.getElementById('chat-wrap'), ia = document.getElementById('input-area');
+var desk = !!(cw && window.matchMedia('(min-width: 769px)').matches);
 var lo = desk ? Math.round(cw.getBoundingClientRect().left) + m : m;
-var hi = (desk ? Math.round(cw.getBoundingClientRect().right) : window.innerWidth) - m - w;
-var x = Math.round(ar.left + ar.width / 2 - w / 2);
-cal.style.left = Math.max(lo, Math.min(x, Math.max(lo, hi))) + 'px';
-}
-}
+var hi = (desk ? Math.round(cw.getBoundingClientRect().right) : window.innerWidth) - m;
+cal.style.left = lo + 'px'; cal.style.width = Math.max(200, hi - lo) + 'px';
+var top = ia ? ia.getBoundingClientRect().top : window.innerHeight;
+cal.style.top = 'auto'; cal.style.bottom = Math.max(m, Math.round(window.innerHeight - top + m)) + 'px';
 } catch (e) {}
 }
+function calOpen(anchor) { calPast = false; var n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); calRender();
+calPlace();
+cal.classList.add('show');
+}
+window.addEventListener('resize', function () { if (cal.classList.contains('show')) calPlace(); });
 function calClose() { calPast = false; cal.classList.remove('show'); cal.classList.remove('edit'); cal.style.height = ''; calMode = 'grid'; calTag = ''; }
 window.__vnCalClose = calClose;
 cal.addEventListener('click', function (e) {
@@ -11512,17 +11529,17 @@ else { calM += dd; if (calM < 0) { calM = 11; calY--; } else if (calM > 11) { ca
 calRender();
 });
 cal.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-bar.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.vs-c')) e.preventDefault(); }, true);
-bar.addEventListener('click', function (e) {
-var c = e.target.closest ? e.target.closest('.vs-c') : null;
-if (!c) return;
+var calBtn = document.getElementById('tb-cal');
+if (calBtn) calBtn.addEventListener('mousedown', function (e) { e.preventDefault(); }, true);
+if (calBtn) calBtn.addEventListener('click', function (e) {
+var c = calBtn;
 e.stopPropagation();
 if (cal.classList.contains('show')) calClose(); else calOpen(c);
 });
 document.addEventListener('click', function (e) {
-if (cal.classList.contains('show') && !(e.target.closest && e.target.closest('#vn-cal, .vs-c'))) calClose();
+if (cal.classList.contains('show') && !(e.target.closest && e.target.closest('#vn-cal, #tb-cal'))) calClose();
 }, true);
-var elC, elL, elN, elB, elT, elBt, c = {};
+var elC = document.getElementById('tb-cal'), elL = document.getElementById('tb-leap'), elN, elB, elT, elBt, c = {};
 function leapCenter() {
 try {
 if (!elL) return;
@@ -11543,14 +11560,14 @@ if (isFinite(dy) && Math.abs(dy) < 8) sp.style.transform = 'translateY(' + dy.to
 }
 try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { leapCenter(); }); } catch (e) {}
 window.addEventListener('resize', function () { leapCenter(); });
-function leapChip(t) { try { if (!elL || elL.getAttribute('data-v') === t) return; elL.setAttribute('data-v', t); elL.lastChild.textContent = t; leapCenter(); } catch (e) {} }
+function leapChip(t) { try { if (!elL || elL.getAttribute('data-v') === t) return; elL.setAttribute('data-v', t); elL.lastChild.textContent = t; leapCenter(); if (window.__mxFit) window.__mxFit(); } catch (e) {} }
 window.__vnLeapChip = leapChip;
 function build() {
 var pk = document.getElementById('vc-pill');
 try { var rbk = document.getElementById('refresh-btn'), shl = document.getElementById('status-left'); if (rbk && shl && bar.contains(rbk)) shl.appendChild(rbk); } catch (e) {}
-bar.innerHTML = '<span class="vs-lw"><span class="vs-c"></span><span class="vs-l" aria-label="Leap"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#ffb938" stroke="#b86100" stroke-width="1"/><circle cx="8" cy="8" r="4.9" fill="none" stroke="#fff4bf" stroke-opacity=".85" stroke-width="1"/><path d="M6.7 5.4v5.1h3.2" fill="none" stroke="#8a4600" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>0</span></span></span><span class="vs-r"><span class="vs-bt"></span><span class="vs-net"></span><span class="vs-leaf"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20C4 10 10 4 20 4C20 14 14 20 4 20Z"/><path d="M4 20L14.5 9.5" style="stroke:var(--c-000)" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg></span><span class="vs-bat"></span><span class="vs-t"></span></span>';
-elC = bar.querySelector('.vs-c'); elL = bar.querySelector('.vs-l'); elN = bar.querySelector('.vs-net'); elBt = bar.querySelector('.vs-bt'); elB = bar.querySelector('.vs-bat'); elT = bar.querySelector('.vs-t');
-try { var rb0 = document.getElementById('refresh-btn'), lw1 = bar.querySelector('.vs-lw'); if (rb0 && lw1) lw1.appendChild(rb0); } catch (e) {}
+bar.innerHTML = '<span class="vs-lw"></span><span class="vs-r"><span class="vs-bt"></span><span class="vs-net"></span><span class="vs-leaf"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20C4 10 10 4 20 4C20 14 14 20 4 20Z"/><path d="M4 20L14.5 9.5" style="stroke:var(--c-000)" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg></span><span class="vs-bat"></span><span class="vs-t"></span></span>';
+elN = bar.querySelector('.vs-net'); elBt = bar.querySelector('.vs-bt'); elB = bar.querySelector('.vs-bat'); elT = bar.querySelector('.vs-t');
+/* yenile tuşu artık mesaj kutusu şeridinde: üst şeride taşınmaz */
 try { var lw0 = bar.querySelector('.vs-lw'); if (pk && lw0) lw0.appendChild(pk); else if (typeof vcPlace === 'function') vcPlace(); } catch (e) {}
 c = {};
 }
@@ -11596,7 +11613,7 @@ function put(k, el, v, isHtml) { if (c[k] === v) return; c[k] = v; if (isHtml) e
 function tick() {
 setH();
 if (!curH) return;
-if (!elC || !bar.contains(elC)) build();
+if (!elT || !bar.contains(elT)) build();
 var o = {}; try { o = JSON.parse(V.sys()) || {}; } catch (e) {}
 try { if (window.__nuObs) window.__nuObs(o.bat, !!o.chg, o.lc); } catch (e) {}
 var net = o.net === 'wifi' || o.net === 'eth' ? wifi(o.net === 'eth' ? -1 : (o.lvl == null ? -1 : o.lvl))
@@ -11627,16 +11644,15 @@ sp.style.transform = 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px)
 }
 try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { dayCenter(); }); } catch (e) {}
 function clockNow() {
-if (!elT || !elC || !bar.contains(elT)) return;
+if (!elC) return;
 var d = new Date(), p2 = function (n) { return ('0' + n).slice(-2); };
 var pc = c.c;
-put('c', elC, '<span>' + d.getDate() + ' ' + MN[d.getMonth()].slice(0, 3) + '</span>', true);
+put('c', elC, '<span class="tb-txt">' + d.getDate() + ' ' + MN[d.getMonth()].slice(0, 3) + '</span>', true);
 elC.classList.toggle('d2', d.getDate() > 9);
 try { if (typeof leapVal !== 'undefined') leapChip(leapFmt(leapVal)); } catch (e) {}
 calChipPaint();
-if (pc !== c.c) dayCenter();
-put('t', elT, p2(d.getHours()) + ':' + p2(d.getMinutes()));
-fitClock();
+if (pc !== c.c) { dayCenter(); if (window.__mxFit) window.__mxFit(); }
+if (elT && bar.contains(elT)) { put('t', elT, p2(d.getHours()) + ':' + p2(d.getMinutes())); fitClock(); }
 }
 var clkTm = 0;
 function clockSched() {
@@ -11647,6 +11663,7 @@ clkTm = setTimeout(function () { clockNow(); clockSched(); }, 60000 - (n.getSeco
 window.__vnSbTick = tick;
 function resync() { tick(); clockNow(); clockSched(); }
 tick();
+clockNow();
 clockSched();
 setInterval(tick, 4000);
 window.addEventListener('focus', resync);
@@ -12210,7 +12227,7 @@ body.g-spk #dm-spk { display: flex; }
 .spk-av { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--on-accent); background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--c-000))); background-size: cover; background-position: center; }
 .spk-nm { min-width: 0; font-size: 14px; font-weight: 600; color: var(--c-fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #vn-sysbar { transition: opacity .15s ease, visibility 0s linear 0s; }
-html.np-open #vn-sysbar { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s ease, visibility 0s linear .15s; }
+html.np-open #vn-sysbar, html.vn-rp #vn-sysbar { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s ease, visibility 0s linear .15s; }
 </style>
 <script>(function vnNotesHideBar() {
 var de = document.documentElement;
@@ -12225,6 +12242,18 @@ try { window.dispatchEvent(new Event('resize')); } catch (e) {}
 }
 var mo = new MutationObserver(sync);
 pops.forEach(function (p) { mo.observe(p, { attributes: true, attributeFilter: ['class'] }); });
+sync();
+})();
+/* mobil: sağ paneller (bildirim, profil, DM listesi) açıkken üst şerit gizlenir; DM içinde (sohbet görünümü) kalır */
+(function vnRightPanelHideBar() {
+var de = document.documentElement, mq = window.matchMedia('(max-width: 768px)');
+function sync() {
+var v = 'chat'; try { v = view; } catch (e) {}
+de.classList.toggle('vn-rp', !!(mq.matches && v === 'notes'));
+}
+window.addEventListener('vn-view', sync);
+window.addEventListener('resize', sync);
+if (mq.addEventListener) mq.addEventListener('change', sync); else if (mq.addListener) mq.addListener(sync);
 sync();
 })();</script>
 <script>(function vnSysbarPlace() {
