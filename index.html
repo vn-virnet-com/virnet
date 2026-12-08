@@ -4976,7 +4976,9 @@ const ml = parseFloat(cs.marginLeft) || 0, mr = parseFloat(cs.marginRight) || 0;
 const cw0 = call.offsetWidth + ml + mr;
 const boxL = call.offsetLeft - ml;
 const a = Math.max(0, Math.round(boxL - ph.offsetLeft));
-const b = Math.max(0, Math.round((mw.offsetLeft + mw.offsetWidth) - (boxL + cw0)));
+const tpad = document.getElementById('tool-pad');
+const micNear = !!tpad && mw.offsetLeft > boxL && (mw.getBoundingClientRect().right - tpad.getBoundingClientRect().left + tpad.scrollLeft) <= tpad.clientWidth + 1;
+const b = micNear ? Math.max(0, Math.round((mw.offsetLeft + mw.offsetWidth) - (boxL + cw0))) : 0;
 if (!(cw0 > 0)) return;
 const total = a + cw0 + b;
 const set = (k, v) => { if (wr.style.getPropertyValue(k) !== v) wr.style.setProperty(k, v); };
@@ -5866,7 +5868,7 @@ function showRecUi() {
 const wrap = document.getElementById('msg-wrap');
 if (wrap) wrap.classList.add('recording');
 document.getElementById('input-wrapper').classList.add('rec-on');
-try { document.getElementById('tool-pad').scrollLeft = 0; } catch (e) {}
+try { const tp = document.getElementById('tool-pad'), mw2 = document.getElementById('mic-wrap'); const onP2 = mw2 && (mw2.getBoundingClientRect().left - tp.getBoundingClientRect().left + tp.scrollLeft) >= tp.clientWidth; tp.scrollLeft = onP2 ? tp.scrollWidth - tp.clientWidth : 0; } catch (e) {}
 recLayoutExt();
 recLocked = false; recLockTapId = null;
 recPhSet(REC_TXT); recPhTimerStart();
@@ -7166,6 +7168,14 @@ if (el && el.parentNode !== x.parentNode) x.parentNode.insertBefore(el, x);
 const ch = ['eye-btn', 'tb-leap', 'tb-cal', 'refresh-btn'].map((id) => document.getElementById(id)).filter((el) => el);
 if (ch.length && ch[0].parentNode !== x.parentNode) x.parentNode.insertBefore(ch[0], x);
 for (let i = 1; i < ch.length; i++) { const pv = ch[i - 1]; if (pv.nextElementSibling !== ch[i]) x.parentNode.insertBefore(ch[i], pv.nextSibling); }
+/* 3828 pinli kişide ses kaydı tuşu yenile ile not arasında; diğerlerinde gözün solunda */
+const mwEl = document.getElementById('mic-wrap');
+if (mwEl && ch.length) {
+const third = document.body.classList.contains('pin-third');
+const after = third ? ch[ch.length - 1] : null;
+if (third) { if (after.nextElementSibling !== mwEl) x.parentNode.insertBefore(mwEl, after.nextSibling); }
+else if (mwEl.nextElementSibling !== ch[0]) x.parentNode.insertBefore(mwEl, ch[0]);
+}
 }
 if (window.__mxFit) window.__mxFit();
 }
@@ -9199,7 +9209,7 @@ if (nb && window.MutationObserver) {
 let was = nb.classList.contains('unseen');
 new MutationObserver(() => {
 const u = nb.classList.contains('unseen');
-if (u && !was && !dg && pad.contains(nb) && nb.offsetLeft >= pad.clientWidth) goPage(maxScroll());
+if (u && !was && !dg && pad.contains(nb) && (nb.getBoundingClientRect().left - pad.getBoundingClientRect().left + pad.scrollLeft) >= pad.clientWidth) goPage(maxScroll());
 was = u;
 }).observe(nb, { attributes: true, attributeFilter: ['class'] });
 }
@@ -9277,7 +9287,9 @@ if (!d.on) return;
 e.stopPropagation();
 noClickUntil = Date.now() + 400;
 const v = (e.timeStamp - d.lt < 80) ? d.v : 0, max = Math.max(0, pad.scrollWidth - pad.clientWidth), from = pad.scrollLeft;
-goPage(Math.abs(v) > 0.2 ? (v > 0 ? max : 0) : (from > max / 2 ? max : 0));
+const moved = from - d.sl;
+/* hafif sürükleme (≈18px) ya da hızlı fiske sayfayı değiştirir */
+goPage(Math.abs(moved) > 18 ? (moved > 0 ? max : 0) : Math.abs(v) > 0.15 ? (v > 0 ? max : 0) : (from > max / 2 ? max : 0));
 };
 window.addEventListener('pointerup', dragEnd, true);
 window.addEventListener('pointercancel', dragEnd, true);
