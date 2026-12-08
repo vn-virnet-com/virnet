@@ -11451,10 +11451,26 @@ s += '<div class="cal-li" data-k="' + it.k + '" style="background:' + CC[it.r.c]
 });
 cal.innerHTML = s + '</div>';
 }
-function calOpen() { calPast = false; var n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); calRender();
+function calOpen(anchor) { calPast = false; var n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); calRender();
 var cw = document.getElementById('chat-wrap');
-cal.style.left = (cw && window.matchMedia('(min-width: 769px)').matches) ? Math.round(cw.getBoundingClientRect().left + 8) + 'px' : '';
-cal.classList.add('show'); }
+var desk = !!(cw && window.matchMedia('(min-width: 769px)').matches);
+cal.style.left = desk ? Math.round(cw.getBoundingClientRect().left + 8) + 'px' : '';
+cal.classList.add('show');
+/* takvim, tıklanan takvim etiketinin (pil) yatay orta noktasına ortalanır; taşacaksa içeri kayar */
+try {
+var a = anchor || document.querySelector('#vn-sysbar .vs-c');
+if (a) {
+var ar = a.getBoundingClientRect();
+if (ar.width > 0) {
+var w = cal.offsetWidth || 244, m = 8;
+var lo = desk ? Math.round(cw.getBoundingClientRect().left) + m : m;
+var hi = (desk ? Math.round(cw.getBoundingClientRect().right) : window.innerWidth) - m - w;
+var x = Math.round(ar.left + ar.width / 2 - w / 2);
+cal.style.left = Math.max(lo, Math.min(x, Math.max(lo, hi))) + 'px';
+}
+}
+} catch (e) {}
+}
 function calClose() { calPast = false; cal.classList.remove('show'); cal.classList.remove('edit'); cal.style.height = ''; calMode = 'grid'; calTag = ''; }
 window.__vnCalClose = calClose;
 cal.addEventListener('click', function (e) {
@@ -11501,7 +11517,7 @@ bar.addEventListener('click', function (e) {
 var c = e.target.closest ? e.target.closest('.vs-c') : null;
 if (!c) return;
 e.stopPropagation();
-if (cal.classList.contains('show')) calClose(); else calOpen();
+if (cal.classList.contains('show')) calClose(); else calOpen(c);
 });
 document.addEventListener('click', function (e) {
 if (cal.classList.contains('show') && !(e.target.closest && e.target.closest('#vn-cal, .vs-c'))) calClose();
