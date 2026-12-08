@@ -1818,7 +1818,8 @@ transition: opacity .12s ease;
 #vn-sysbar .vs-lw .vs-l, #vn-sysbar .vs-lw .vs-l > span { font-size: 11.5px; line-height: 1; }
 #vn-sysbar .vs-lw .vs-c:not(.d2) > span { font-size: 11.5px; line-height: 1; }</style>
 <style id="vn-strip2">
-html.vn-fs #vn-sysbar { position: absolute; top: 0; left: 0; right: 0; z-index: 20; justify-content: center; padding: 0 12px; background: color-mix(in srgb, var(--c-000) 55%, transparent); }
+html.vn-fs #vn-sysbar { position: absolute; top: 0; left: 0; right: 0; z-index: 20; justify-content: center; padding: 0 12px; background: transparent; }
+html.vn-fs #vn-sysbar::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 16px); z-index: -1; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--c-000) 60%, transparent) 0%, color-mix(in srgb, var(--c-000) 52%, transparent) 40%, color-mix(in srgb, var(--c-000) 32%, transparent) 63%, color-mix(in srgb, var(--c-000) 12%, transparent) 83%, transparent 100%); }
 html.vn-fs #vn-sysbar .vs-r { display: none !important; }
 html.vn-fs #vn-sysbar .vs-lw { flex: 0 1 auto; margin: 0; padding: 0; justify-content: center; }
 html.vn-fs #vn-sysbar .vs-lw .vs-c { width: auto; min-width: 17px; flex: 0 0 auto; padding: 0 8px; border-radius: 999px; }
@@ -1828,6 +1829,9 @@ html.vn-fs #vn-sysbar #refresh-btn::after { content: ''; position: absolute; ins
 html.vn-fs #vn-sysbar #refresh-btn svg { width: 10px; height: 10px; }
 html.vn-fs #chat-area { padding-top: calc(var(--vn-sb, 0px) + 10px); scroll-padding-top: calc(var(--vn-sb, 0px) + 10px); }
 html.vn-fs #strip-stack { top: var(--vn-sb, 0px); }
+@media (min-width: 769px) { html.vn-fs #tos-page, html.vn-fs #tos-gate { top: 0; } }
+@media (min-width: 769px) { html.vn-fs #strip-stack { background: transparent; } }
+#tool-pad, #tool-pad * { touch-action: none !important; }
 </style>
 </head>
 <body>
@@ -5434,6 +5438,10 @@ if (Date.now() - lastPointerAction < 700) return;
 if (recLocked && recMR) { stopRec(true); return; }
 sendMessage();
 });
+window.__micAbort = () => {
+if (recMR || (pressActive && longReady)) return false;
+pressActive = false; clearPress(); return true;
+};
 micBtn.addEventListener('pointerdown', (event) => {
 if (event.pointerType === 'mouse' && event.button !== 0) return;
 event.preventDefault();
@@ -6836,6 +6844,7 @@ if (document.body.classList.contains('pf-det-open')) return;
 const tg = e.target;
 if (tg && tg.closest && tg.closest('#fab, #live-toggle, #notes-btn, #send-btn, #mic-btn, input, textarea, #cancel-reply-btn')) return;
 if (tg && tg.closest && tg.closest('#input-area') && document.body.classList.contains('lv-admin')) return;
+{ const tp = tg && tg.closest && tg.closest('#tool-pad'); if (tp && tp.scrollWidth > tp.clientWidth + 1) return; }
 if (bellPop.classList.contains('composing')) return;
 const t = e.touches[0];
 st = { x: t.clientX, y: t.clientY, t0: Date.now(), mode: null, dx: 0, idx: curPanelIdx(), dir: 0, target: 0, kind: '', card: !!(tg && tg.closest && tg.closest('#bp-list .bp-card')) };
@@ -9133,6 +9142,49 @@ if (mqD.addEventListener) mqD.addEventListener('change', later);
 /* odak/klavye kapanmasın diye ekstra tuşlarda mousedown engellenir */
 pad.addEventListener('mousedown', (e) => { if (e.target.closest('#eye-btn, #notes-btn, #refresh-btn, #live-toggle, #onotes-btn')) e.preventDefault(); });
 window.__mxClose = () => {}; window.__mxFit = fit;
+/* tuşların üzerinden tutup sürükleme: parmak/fare kayarsa tuşa basılmış sayılmaz */
+let dg = null, glide = 0, noClickUntil = 0;
+const stopGlide = () => { if (glide) { cancelAnimationFrame(glide); glide = 0; } };
+pad.addEventListener('pointerdown', (e) => {
+stopGlide(); noClickUntil = 0; dg = null;
+if (e.pointerType === 'mouse' && e.button !== 0) return;
+const wr = document.getElementById('input-wrapper');
+if (wr && wr.classList.contains('rec-on')) return;
+dg = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: pad.scrollLeft, on: false, lx: e.clientX, lt: e.timeStamp, v: 0, btn: e.target.closest('button, #eye-btn, #notes-btn, #refresh-btn, #live-toggle') };
+}, true);
+window.addEventListener('pointermove', (e) => {
+if (!dg || !e.isTrusted || e.pointerId !== dg.id) return;
+const dx = e.clientX - dg.x;
+if (!dg.on) {
+if (Math.hypot(dx, e.clientY - dg.y) < 8) return;
+if (dg.btn && dg.btn.id === 'mic-btn') { if (!window.__micAbort || !window.__micAbort()) { dg = null; return; } }
+else if (dg.btn) dg.btn.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true }));
+dg.on = true;
+}
+e.stopPropagation();
+pad.scrollLeft = dg.sl - dx;
+const dt = e.timeStamp - dg.lt;
+if (dt > 0) dg.v = (dg.lx - e.clientX) / dt;
+dg.lx = e.clientX; dg.lt = e.timeStamp;
+}, true);
+const dragEnd = (e) => {
+if (!dg || !e.isTrusted || e.pointerId !== dg.id) return;
+const d = dg; dg = null;
+if (!d.on) return;
+e.stopPropagation();
+noClickUntil = Date.now() + 400;
+let v = (e.timeStamp - d.lt < 80) ? d.v : 0, t = performance.now(), pos = pad.scrollLeft;
+const step = (now) => {
+const dt = Math.max(0, Math.min(32, now - t)); t = now;
+pos += v * dt; v *= Math.pow(0.995, dt);
+pad.scrollLeft = pos;
+glide = (Math.abs(v) > 0.03 && pos > 0 && pos < pad.scrollWidth - pad.clientWidth) ? requestAnimationFrame(step) : 0;
+};
+if (Math.abs(v) > 0.1) glide = requestAnimationFrame(step);
+};
+window.addEventListener('pointerup', dragEnd, true);
+window.addEventListener('pointercancel', dragEnd, true);
+pad.addEventListener('click', (e) => { if (Date.now() < noClickUntil) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 later();
 })();
 (function initOfflineNote() {
@@ -11395,7 +11447,10 @@ s += '<div class="cal-li" data-k="' + it.k + '" style="background:' + CC[it.r.c]
 });
 cal.innerHTML = s + '</div>';
 }
-function calOpen() { calPast = false; var n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); calRender(); cal.classList.add('show'); }
+function calOpen() { calPast = false; var n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); calRender();
+var cw = document.getElementById('chat-wrap');
+cal.style.left = (cw && window.matchMedia('(min-width: 769px)').matches) ? Math.round(cw.getBoundingClientRect().left + 8) + 'px' : '';
+cal.classList.add('show'); }
 function calClose() { calPast = false; cal.classList.remove('show'); cal.classList.remove('edit'); cal.style.height = ''; calMode = 'grid'; calTag = ''; }
 window.__vnCalClose = calClose;
 cal.addEventListener('click', function (e) {
@@ -12135,5 +12190,17 @@ body.g-spk #dm-spk { display: flex; }
 .spk-av { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--on-accent); background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--c-000))); background-size: cover; background-position: center; }
 .spk-nm { min-width: 0; font-size: 14px; font-weight: 600; color: var(--c-fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
+<script>(function vnSysbarPlace() {
+var bar = document.getElementById('vn-sysbar'), app = document.getElementById('app'), cw = document.getElementById('chat-wrap');
+if (!bar || !app || !cw) return;
+var mq = window.matchMedia('(min-width: 769px)');
+function place() {
+if (mq.matches) { if (bar.parentNode !== cw) cw.appendChild(bar); }
+else if (bar.parentNode !== app) app.insertBefore(bar, app.firstChild);
+if (window.__vnCalClose) window.__vnCalClose();
+}
+if (mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
+place();
+})();</script>
 </body>
 </html>
