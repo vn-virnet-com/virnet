@@ -1803,7 +1803,7 @@ html body #vc-pill, html body #vc-pill.show, html body #vn-sysbar .vs-lw > #vc-p
 position: absolute; left: 11px; top: 0; bottom: 0; display: flex; align-items: center; width: var(--cl-nw, 0px); max-width: var(--cl-nw, 0px);
 overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; line-height: var(--tb-h, 18px);
 font: 700 12px/var(--tb-h, 18px) 'Lexend', sans-serif; color: #ff8a80; opacity: 0; pointer-events: none;
-transition: opacity .12s ease;
+transition: opacity .45s ease;
 }
 /* diğer tuşlar: geri gelirken yavaş, giderken hızlı */
 #input-wrapper #tool-pad :is(#tb-photo, #tb-cam, #mic-btn) { transition: opacity .45s ease, transform .45s cubic-bezier(.3,.8,.25,1), background-color .12s ease, width .28s cubic-bezier(.4,0,.2,1); }
@@ -1811,7 +1811,7 @@ transition: opacity .12s ease;
 /* uzama / küçülme */
 #input-wrapper #tool-pad #tb-call { transition: width .3s cubic-bezier(.3,.8,.25,1), margin .3s cubic-bezier(.3,.8,.25,1), background-color .3s ease, opacity .18s ease; }
 #input-wrapper.call-wide:not(.mx-on) #tool-pad #tb-call { width: var(--cl-w); margin-left: var(--cl-ml); margin-right: var(--cl-mr); background: color-mix(in srgb, var(--bad) 26%, var(--c-22)); }
-#input-wrapper.call-wide:not(.mx-on) #tool-pad #tb-call .cl-name { opacity: 1; transition: opacity .2s ease .18s; }
+#input-wrapper.call-wide:not(.mx-on) #tool-pad #tb-call.live .cl-name { opacity: 1; transition: opacity .22s ease .08s; }
 #input-wrapper.call-nt #tool-pad #tb-call, #input-wrapper.call-nt #tool-pad :is(#tb-photo, #tb-cam, #mic-btn), #input-wrapper.call-nt #tool-pad #tb-call .cl-name { transition: none !important; }
 </style>
 <style id="vn-leapcoin">#vn-sysbar .vs-l svg { width: 15px; height: 15px; stroke-width: 1; }
@@ -4967,9 +4967,12 @@ const set = (k, v) => { if (wr.style.getPropertyValue(k) !== v) wr.style.setProp
 set('--cl-w', Math.round(total) + 'px');
 set('--cl-ml', (-a) + 'px');
 set('--cl-mr', (-b) + 'px');
-const icx = a + cw0 / 2 - 8;
-set('--cl-ic', ((a - b) / 2).toFixed(1) + 'px');
-set('--cl-nw', Math.max(0, Math.floor(icx - 11 - 6)) + 'px');
+/* uzayan tuşta: isim en solda, kapatma simgesi en sağda; ikisinin de kenara uzaklığı eşit (PAD) */
+const PAD = 11;
+const ics = call.querySelector('svg');
+const iw = (ics && parseFloat(getComputedStyle(ics).width)) || 18;
+set('--cl-ic', (total / 2 - PAD - iw / 2).toFixed(1) + 'px');
+set('--cl-nw', Math.max(0, Math.floor(total - 2 * PAD - iw - 8)) + 'px');
 } catch (e) {}
 }
 function callUiSync(live) {
