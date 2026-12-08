@@ -1802,7 +1802,7 @@ html body #vc-pill, html body #vc-pill.show, html body #vn-sysbar .vs-lw > #vc-p
 #tool-pad #tb-call .cl-name {
 position: absolute; left: 11px; top: 0; bottom: 0; display: flex; align-items: center; width: var(--cl-nw, 0px); max-width: var(--cl-nw, 0px);
 overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; line-height: var(--tb-h, 18px);
-font: 700 12px/var(--tb-h, 18px) 'Lexend', sans-serif; color: #ff8a80; opacity: 0; pointer-events: none;
+font: 700 12px/var(--tb-h, 18px) 'Lexend', sans-serif; color: #ff8a80; opacity: 0; pointer-events: none; text-align: left;
 transition: opacity .45s ease;
 }
 /* diğer tuşlar: geri gelirken yavaş, giderken hızlı */
@@ -4686,6 +4686,7 @@ endCard.appendChild(fn);
 }
 const slot = document.createElement('div');
 slot.className = 'vc-slot';
+slot.style.display = 'none'; /* "Bitti" kısmı gösterilmez; "Arama sonlandı" ile biter */
 endCard.appendChild(slot);
 try { vcAttachSlot(slot, id, !!fresh); } catch (e) {}
 return endCard;
@@ -7090,7 +7091,7 @@ const W = mob ? Math.round(ar.width) : Math.round(pc.width);
 const bEdge = Math.min(pc.bottom, ar.bottom);
 const H = Math.max(100, Math.ceil(bEdge - ar.top) + ((ar.bottom - bEdge) < 3 ? 2 : 0));
 const sbEl = document.getElementById('vn-sysbar');
-const sbH = (sbEl && sbEl.offsetHeight) || 0;
+const sbH = 0; /* not paneli açıkken üst şerit gizli: panel en üste kadar dolar */
 st.top = sbH + 'px'; st.left = L + 'px'; st.right = 'auto'; st.bottom = 'auto';
 st.width = W + 'px'; st.height = Math.max(100, H - sbH) + 'px';
 return;
@@ -12192,7 +12193,24 @@ body.g-spk #dm-spk { display: flex; }
 .spk-row.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .spk-av { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--on-accent); background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--c-000))); background-size: cover; background-position: center; }
 .spk-nm { min-width: 0; font-size: 14px; font-weight: 600; color: var(--c-fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#vn-sysbar { transition: opacity .15s ease, visibility 0s linear 0s; }
+html.np-open #vn-sysbar { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s ease, visibility 0s linear .15s; }
 </style>
+<script>(function vnNotesHideBar() {
+var de = document.documentElement;
+var pops = ['notes-pop', 'onotes-pop'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+if (!pops.length) return;
+function sync() {
+var on = pops.some(function (p) { return p.classList.contains('show'); });
+if (de.classList.contains('np-open') === on) return;
+de.classList.toggle('np-open', on);
+try { if (typeof layoutNotesPop === 'function') layoutNotesPop(); } catch (e) {}
+try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+}
+var mo = new MutationObserver(sync);
+pops.forEach(function (p) { mo.observe(p, { attributes: true, attributeFilter: ['class'] }); });
+sync();
+})();</script>
 <script>(function vnSysbarPlace() {
 var bar = document.getElementById('vn-sysbar'), app = document.getElementById('app'), cw = document.getElementById('chat-wrap');
 if (!bar || !app || !cw) return;
