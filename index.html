@@ -517,7 +517,7 @@ user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; trans
 }
 .tb:active { background: var(--c-33); }
 #tool-row { position: relative; z-index: 2; }
-.leap-pop { position: absolute; z-index: 1; pointer-events: none; white-space: nowrap; color: var(--warn); font: 700 13px/1 'Lexend', system-ui, sans-serif; font-variant-numeric: tabular-nums; padding: 3px 7px; border-radius: 999px; background: color-mix(in srgb, var(--c-111) 72%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--warn) 22%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); transform: translate(-50%, 0); }
+.leap-pop { position: absolute; z-index: 1; pointer-events: none; white-space: nowrap; color: var(--warn); font: 700 13px/1 'Lexend', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: color-mix(in srgb, var(--c-111) 72%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--warn) 22%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; transform: translate(-50%, -100%); }
 #tool-pad .tb.tb-wide { width: auto; min-width: var(--tb-w); padding: 0 10px; gap: 5px; }
 #tool-pad #tb-leap { cursor: default; }
 #tool-pad #tb-leap:active { background: var(--c-22); }
@@ -9217,13 +9217,30 @@ const f = document.createElement('span');
 f.className = 'leap-pop';
 f.textContent = (delta > 0 ? '+' : '-') + leapFmt(Math.abs(delta));
 f.style.left = (lr.left - r.left + lr.width / 2) + 'px';
-f.style.top = (lr.top - r.top) + 'px';
+/* tuş şeridinin hemen üstünden başlar; şerit içinde hiç görünmez */
+const trR = (tr || lp).getBoundingClientRect();
+f.style.top = (trR.top - r.top) + 'px';
+/* boyut leap tuşunun aynısı: yükseklik, en az genişlik, köşe ve yazı boyutu */
+const lt = lp.querySelector('.tb-txt'), lcs = lt ? getComputedStyle(lt) : null;
+f.style.height = lr.height + 'px'; f.style.minWidth = lr.width + 'px'; f.style.borderRadius = (lr.height / 2) + 'px';
+f.style.padding = '0 ' + (getComputedStyle(lp).paddingRight || '10px');
+if (lcs) f.style.fontSize = lcs.fontSize;
 wr.appendChild(f);
+/* sohbet alanının kenarından taşacaksa içeri kayar */
+try {
+const ca = document.getElementById('chat-area') || document.getElementById('chat-wrap');
+const cr = ca ? ca.getBoundingClientRect() : { left: 0, right: window.innerWidth };
+const hw = f.offsetWidth / 2, m = 6;
+let cx = lr.left + lr.width / 2;
+cx = Math.max(cr.left + m + hw, Math.min(cx, cr.right - m - hw));
+f.style.left = (cx - r.left) + 'px';
+} catch (e) {}
 const a = f.animate([
-{ transform: 'translate(-50%, 0)', opacity: 1 },
-{ transform: 'translate(-50%, -22px)', opacity: 1, offset: 0.45 },
-{ transform: 'translate(-50%, -40px)', opacity: 0 }
-], { duration: 1300, easing: 'ease-out' });
+{ transform: 'translate(-50%, -100%)', opacity: 0 },
+{ transform: 'translate(-50%, calc(-100% - 12px))', opacity: 1, offset: 0.35 },
+{ transform: 'translate(-50%, calc(-100% - 20px))', opacity: 1, offset: 0.6 },
+{ transform: 'translate(-50%, calc(-100% - 32px))', opacity: 0 }
+], { duration: 1600, easing: 'ease-in-out', fill: 'both' });
 a.onfinish = () => f.remove();
 }
 window.__tpLeapDelta = (delta) => {
