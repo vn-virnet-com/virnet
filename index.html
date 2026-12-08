@@ -99,12 +99,12 @@ html.vn-fs #vn-sysbar { display: flex; position: relative; }
 #vn-sysbar .vs-c, #vn-sysbar .vs-net, #vn-sysbar .vs-bt, #vn-sysbar .vs-bat, #vn-sysbar .vs-t { height: 100%; display: flex; align-items: center; line-height: 1; white-space: nowrap; font-size: inherit; }
 #vn-sysbar .vs-t { font-family: 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
 #vn-sysbar .vs-c { flex: 0 0 auto; opacity: .8; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-#vn-sysbar .vs-lw .vs-c { width: 17px; height: 17px; flex: 0 0 17px; align-self: center; box-sizing: border-box; padding: 0; justify-content: center; overflow: hidden; border-radius: 6px; background: var(--send-bg); opacity: 1; font-weight: 700; }
+#vn-sysbar .vs-lw .vs-c { width: 17px; height: 17px; min-width: 17px; flex: 0 0 17px; align-self: center; box-sizing: border-box; padding: 0; justify-content: center; overflow: hidden; border-radius: 50%; background: var(--send-bg); opacity: 1; font-weight: 700; }
 #vn-sysbar .vs-lw .vs-c > span { color: var(--send-ico); display: inline-block; font-size: 11.5px; line-height: 1; white-space: nowrap; }
-#vn-sysbar .vs-lw .vs-c.d2 > span { font-size: 9.5px; }
-#vn-sysbar .vs-lw .vs-l { flex: 0 0 auto; align-self: center; display: flex; align-items: center; gap: 4px; box-sizing: border-box; height: auto; margin: 0; padding: 1.5px 6px; border-radius: 6px; background: #fff59d; color: #000; font-family: 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 11.5px; font-weight: 700; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 1; }
+#vn-sysbar .vs-lw .vs-c.d2 > span { font-size: 9px; letter-spacing: -.2px; }
+#vn-sysbar .vs-lw .vs-l { flex: 0 0 auto; align-self: center; display: flex; align-items: center; gap: 4px; box-sizing: border-box; height: 17px; margin: 0; padding: 0 8px 0 2.5px; border-radius: 999px; background: #fff59d; color: #000; font-family: 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 11.5px; font-weight: 700; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 1; }
 #vn-sysbar .vs-l svg { display: block; flex: 0 0 auto; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-#vn-sysbar .vs-l > span { display: flex; align-items: center; height: 1.3em; line-height: 1.3; white-space: nowrap; }
+#vn-sysbar .vs-l > span { display: block; height: auto; line-height: 1; white-space: nowrap; }
 #vn-sysbar .vs-bat { gap: 4px; }
 #vn-sysbar .vs-bat span { display: block; line-height: 1; }
 #vn-sysbar svg { display: block; flex: 0 0 auto; height: 9px; width: auto; transform: none !important; }
@@ -516,14 +516,14 @@ user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; trans
 .tb:active { background: var(--c-33); }
 .tb svg { width: 18px; height: 18px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 /* şeride taşınan tuşlar (göz, not, yenile, canlı mesaj, çevrimdışı not) */
-#tool-pad > #eye-btn, #tool-pad > #notes-btn, #tool-pad > #refresh-btn, #tool-pad > #live-toggle, #tool-pad > #onotes-btn { justify-content: center; flex: 0 0 auto; box-sizing: border-box; width: var(--tb-w); height: var(--tb-h); padding: 0 !important; margin: 0 !important; border-radius: calc(var(--tb-h) / 2); background: var(--c-22); color: var(--c-cc); }
-#tool-pad > #eye-btn:active, #tool-pad > #notes-btn:active, #tool-pad > #refresh-btn:active, #tool-pad > #live-toggle:active, #tool-pad > #onotes-btn:active { background: var(--c-33); }
-#tool-pad > #live-toggle.on, #tool-pad > #notes-btn.unseen { color: var(--warn); }
-#tool-pad > :is(#eye-btn, #notes-btn, #refresh-btn, #live-toggle) svg { width: 16px; height: 16px; }
-@media (min-width: 769px) { #tool-pad > :is(#eye-btn, #notes-btn, #refresh-btn, #live-toggle) svg { width: 20px; height: 20px; } }
+#tool-pad #eye-btn, #tool-pad #notes-btn, #tool-pad #refresh-btn, #tool-pad #live-toggle, #tool-pad #onotes-btn { justify-content: center; flex: 0 0 auto; box-sizing: border-box; width: var(--tb-w); height: var(--tb-h); padding: 0 !important; margin: 0 !important; border-radius: calc(var(--tb-h) / 2); background: var(--c-22); color: var(--c-cc); }
+#tool-pad #eye-btn:active, #tool-pad #notes-btn:active, #tool-pad #refresh-btn:active, #tool-pad #live-toggle:active, #tool-pad #onotes-btn:active { background: var(--c-33); }
+#tool-pad #live-toggle.on, #tool-pad #notes-btn.unseen { color: var(--warn); }
+#tool-pad :is(#eye-btn, #notes-btn, #refresh-btn, #live-toggle) svg { width: 16px; height: 16px; }
+@media (min-width: 769px) { #tool-pad :is(#eye-btn, #notes-btn, #refresh-btn, #live-toggle) svg { width: 20px; height: 20px; } }
 #tool-pad .tb, #mic-wrap { transition: width .28s cubic-bezier(.4, 0, .2, 1), opacity .18s ease, background-color .12s ease; }
 #input-wrapper.rec-on #tool-pad { overflow: hidden; }
-#input-wrapper.rec-on #tool-pad > :is(#eye-btn, #notes-btn, #refresh-btn, #live-toggle) { opacity: 0; pointer-events: none; }
+#input-wrapper.rec-on #tool-pad :is(#eye-btn, #notes-btn, #refresh-btn, #live-toggle) { opacity: 0; pointer-events: none; }
 body:not(.lv-admin):not(.pin-third) #tb-call { display: none; }
 #tool-pad { transition: opacity .18s ease; }
 #input-wrapper.has-text #tool-pad { opacity: .35; pointer-events: none; }
@@ -1817,7 +1817,8 @@ transition: opacity .12s ease;
 #input-wrapper.call-wide:not(.mx-on) #tool-pad #tb-call .cl-name { opacity: 1; transition: opacity .2s ease .18s; }
 #input-wrapper.call-nt #tool-pad #tb-call, #input-wrapper.call-nt #tool-pad :is(#tb-photo, #tb-cam, #mic-btn), #input-wrapper.call-nt #tool-pad #tb-call .cl-name { transition: none !important; }
 </style>
-<style id="vn-leapcoin">#vn-sysbar .vs-l svg { width: 12px; height: 12px; stroke-width: 1; }</style>
+<style id="vn-leapcoin">#vn-sysbar .vs-l svg { width: 12px; height: 12px; stroke-width: 1; }
+@media (min-width: 769px) { #vn-sysbar .vs-lw .vs-l { font-size: 10.5px; } }</style>
 </head>
 <body>
 <div id="pin-lock" class="show" role="dialog" aria-modal="true" aria-label="PIN">
@@ -4936,19 +4937,24 @@ try {
 const wr = document.getElementById('input-wrapper'), call = document.getElementById('tb-call');
 const ph = document.getElementById('tb-photo'), mic = document.getElementById('mic-btn');
 if (!wr || !call || !ph || !mic || call.offsetParent === null) return;
-const prevW = call.style.width;
-const cr = call.getBoundingClientRect(), pr = ph.getBoundingClientRect(), mr = mic.getBoundingClientRect();
-if (!cr.width || !pr.width || !mr.width) return;
-/* tuşlar kendi yerlerinde kalır; uzayan tuşun kutusu (kenar boşluklarıyla) aynı kalır, böylece yerleşim kaymaz */
-const a = Math.max(0, cr.left - pr.left), b = Math.max(0, mr.right - cr.right);
-const total = a + cr.width + b;
-wr.style.setProperty('--cl-w', Math.round(total) + 'px');
-wr.style.setProperty('--cl-ml', (-Math.round(a)) + 'px');
-wr.style.setProperty('--cl-mr', (-Math.round(b)) + 'px');
-/* isim: simgenin solunda kalan yer */
-const icx = a + cr.width / 2 - 8;
-wr.style.setProperty('--cl-ic', ((a - b) / 2).toFixed(1) + 'px');
-wr.style.setProperty('--cl-nw', Math.max(0, Math.floor(icx - 11 - 6)) + 'px');
+const mw = mic.parentNode;
+/* ölçüm dönüşümlerden (scale) ve mevcut uzamadan bağımsız: sadece yerleşim (offset) değerleri ve kenar boşlukları kullanılır;
+   uzayan tuşun kenar boşluklu kutusu (cw0) uzarken de değişmez, bu yüzden her çağrıda aynı sonuç çıkar */
+const cs = getComputedStyle(call);
+const ml = parseFloat(cs.marginLeft) || 0, mr = parseFloat(cs.marginRight) || 0;
+const cw0 = call.offsetWidth + ml + mr;
+const boxL = call.offsetLeft - ml;
+const a = Math.max(0, Math.round(boxL - ph.offsetLeft));
+const b = Math.max(0, Math.round((mw.offsetLeft + mw.offsetWidth) - (boxL + cw0)));
+if (!(cw0 > 0)) return;
+const total = a + cw0 + b;
+const set = (k, v) => { if (wr.style.getPropertyValue(k) !== v) wr.style.setProperty(k, v); };
+set('--cl-w', Math.round(total) + 'px');
+set('--cl-ml', (-a) + 'px');
+set('--cl-mr', (-b) + 'px');
+const icx = a + cw0 / 2 - 8;
+set('--cl-ic', ((a - b) / 2).toFixed(1) + 'px');
+set('--cl-nw', Math.max(0, Math.floor(icx - 11 - 6)) + 'px');
 } catch (e) {}
 }
 function callUiSync(live) {
@@ -11432,7 +11438,27 @@ document.addEventListener('click', function (e) {
 if (cal.classList.contains('show') && !(e.target.closest && e.target.closest('#vn-cal, .vs-c'))) calClose();
 }, true);
 var elC, elL, elN, elB, elT, elBt, elM, c = {};
-function leapChip(t) { try { if (!elL || elL.getAttribute('data-v') === t) return; elL.setAttribute('data-v', t); elL.lastChild.textContent = t; } catch (e) {} }
+function leapCenter() {
+try {
+if (!elL) return;
+var sp = elL.lastChild; if (!sp || !sp.style) return;
+sp.style.transform = '';
+if (!(window.matchMedia && window.matchMedia('(min-width: 769px)').matches)) return;
+var t = sp.textContent; if (!t) return;
+var pr = document.createElement('s'); pr.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline;text-decoration:none';
+sp.appendChild(pr);
+var cs = getComputedStyle(sp), cv = leapCenter.c || (leapCenter.c = document.createElement('canvas').getContext('2d'));
+cv.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+var m = cv.measureText(t), r = elL.getBoundingClientRect(), base = pr.getBoundingClientRect().bottom;
+sp.removeChild(pr);
+if (!r.height || m.actualBoundingBoxAscent === undefined) return;
+var dy = (r.top + r.height / 2) - (base + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2);
+if (isFinite(dy) && Math.abs(dy) < 8) sp.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
+} catch (e) {}
+}
+try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { leapCenter(); }); } catch (e) {}
+window.addEventListener('resize', function () { leapCenter(); });
+function leapChip(t) { try { if (!elL || elL.getAttribute('data-v') === t) return; elL.setAttribute('data-v', t); elL.lastChild.textContent = t; leapCenter(); } catch (e) {} }
 window.__vnLeapChip = leapChip;
 function build() {
 var pk = document.getElementById('vc-pill');
