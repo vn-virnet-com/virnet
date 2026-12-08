@@ -516,6 +516,8 @@ display: flex; align-items: center; justify-content: center; cursor: pointer; to
 user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: background-color .12s ease, opacity .15s ease;
 }
 .tb:active { background: var(--c-33); }
+#tool-row { position: relative; z-index: 2; }
+.leap-pop { position: absolute; z-index: 1; pointer-events: none; white-space: nowrap; color: var(--warn); font: 700 13px/1 'Lexend', system-ui, sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,.5); transform: translate(-50%, 0); }
 #tool-pad .tb.tb-wide { width: auto; min-width: var(--tb-w); padding: 0 10px; gap: 5px; }
 #tool-pad #tb-leap { cursor: default; }
 #tool-pad #tb-leap:active { background: var(--c-22); }
@@ -9176,6 +9178,56 @@ window.__mxClose = () => {}; window.__mxFit = fit;
 /* tuşların üzerinden tutup sürükleme: parmak/fare kayarsa tuşa basılmış sayılmaz */
 let dg = null, glide = 0, noClickUntil = 0;
 const stopGlide = () => { if (glide) { cancelAnimationFrame(glide); glide = 0; } };
+/* sayfaya yumuşak geçiş; bitince cb çalışır */
+function goPage(to, cb) {
+stopGlide();
+const from = pad.scrollLeft;
+if (Math.abs(from - to) < 1) { pad.scrollLeft = to; if (cb) cb(); return; }
+const t0 = performance.now(), dur = 260;
+const step = (now) => {
+const k = Math.min(1, (now - t0) / dur), ez = 1 - Math.pow(1 - k, 3);
+pad.scrollLeft = from + (to - from) * ez;
+if (k < 1) glide = requestAnimationFrame(step); else { glide = 0; if (cb) cb(); }
+};
+glide = requestAnimationFrame(step);
+}
+const maxScroll = () => Math.max(0, pad.scrollWidth - pad.clientWidth);
+/* karşı taraf notları güncelleyince (sarı yanınca) notların olduğu sağ sayfaya kay */
+{
+const nb = document.getElementById('notes-btn');
+if (nb && window.MutationObserver) {
+let was = nb.classList.contains('unseen');
+new MutationObserver(() => {
+const u = nb.classList.contains('unseen');
+if (u && !was && !dg && pad.contains(nb) && nb.offsetLeft >= pad.clientWidth) goPage(maxScroll());
+was = u;
+}).observe(nb, { attributes: true, attributeFilter: ['class'] });
+}
+}
+/* leap değişince: sağdaysak sola kay, sonra leap tuşunun arkasından +n / -n yükselip solar */
+function leapPop(delta) {
+const lp = document.getElementById('tb-leap'), wr = document.getElementById('input-wrapper');
+if (!lp || !wr || !vis(lp) || !lp.animate) return;
+const lr = lp.getBoundingClientRect(), r = wr.getBoundingClientRect();
+if (!lr.width) return;
+const f = document.createElement('span');
+f.className = 'leap-pop';
+f.textContent = (delta > 0 ? '+' : '-') + leapFmt(Math.abs(delta));
+f.style.left = (lr.left - r.left + lr.width / 2) + 'px';
+f.style.top = (lr.top - r.top) + 'px';
+wr.appendChild(f);
+const a = f.animate([
+{ transform: 'translate(-50%, 0)', opacity: 1 },
+{ transform: 'translate(-50%, -22px)', opacity: 1, offset: 0.45 },
+{ transform: 'translate(-50%, -40px)', opacity: 0 }
+], { duration: 1300, easing: 'ease-out' });
+a.onfinish = () => f.remove();
+}
+window.__tpLeapDelta = (delta) => {
+if (!delta) return;
+if (pad.scrollLeft > 1 && !dg) goPage(0, () => setTimeout(() => leapPop(delta), 60));
+else leapPop(delta);
+};
 pad.addEventListener('pointerdown', (e) => {
 stopGlide(); noClickUntil = 0; dg = null;
 if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -9205,14 +9257,7 @@ if (!d.on) return;
 e.stopPropagation();
 noClickUntil = Date.now() + 400;
 const v = (e.timeStamp - d.lt < 80) ? d.v : 0, max = Math.max(0, pad.scrollWidth - pad.clientWidth), from = pad.scrollLeft;
-const to = Math.abs(v) > 0.2 ? (v > 0 ? max : 0) : (from > max / 2 ? max : 0);
-const t0 = performance.now(), dur = 260;
-const step = (now) => {
-const k = Math.min(1, (now - t0) / dur), ez = 1 - Math.pow(1 - k, 3);
-pad.scrollLeft = from + (to - from) * ez;
-glide = k < 1 ? requestAnimationFrame(step) : 0;
-};
-if (from !== to) glide = requestAnimationFrame(step);
+goPage(Math.abs(v) > 0.2 ? (v > 0 ? max : 0) : (from > max / 2 ? max : 0));
 };
 window.addEventListener('pointerup', dragEnd, true);
 window.addEventListener('pointercancel', dragEnd, true);
@@ -10019,7 +10064,10 @@ const el = document.getElementById('leap-num');
 if (el && window.ResizeObserver) new ResizeObserver(scheduleLeapTick).observe(el);
 window.addEventListener('resize', scheduleLeapTick);
 })();
+let leapShown = null;
 function renderLeap() {
+if (leapShown !== null && leapShown !== leapVal) { try { if (window.__tpLeapDelta) window.__tpLeapDelta(leapVal - leapShown); } catch (e) {} }
+leapShown = leapVal;
 const el = document.getElementById('leap-num');
 if (el && !el.querySelector('input')) {
 const txt = leapFmt(leapVal);
