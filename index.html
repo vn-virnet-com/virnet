@@ -396,6 +396,7 @@ html[data-theme="gray"]   { --send-bg:#d0d0d0; --send-ico:#232323; }
 html[data-theme="blue"]   { --send-bg:#9fc5f8; --send-ico:#12305f; }
 html[data-theme="purple"] { --send-bg:#c9adf2; --send-ico:#2c1860; }
 #send-btn { background: var(--send-bg); color: var(--send-ico); transition: background-color .12s ease; }
+body.live-on #send-btn { background: var(--warn); }
 #send-btn.pressed { background: color-mix(in srgb, var(--send-bg) 66%, #000); }
 #send-btn .sp-ico { width: 22px; height: 22px; display: block; pointer-events: none; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 #nick-input:focus, #message-input:focus {
@@ -490,13 +491,19 @@ background: var(--accent); color: var(--on-accent); border-left: 1px solid var(-
 #rec-ph .rp-t { color: var(--c-fff); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
 #rec-ph .rp-h { color: var(--c-88); font-size: 11px; line-height: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 #input-wrapper.rec-on #rec-ph { display: flex; }
+#rec-ph .rp-btn { position: absolute; bottom: 0; width: var(--cmp-h); height: var(--cmp-h); padding: 0; border: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+#rec-ph #rec-del { left: 0; background: #d33; color: #fff; }
+#rec-ph #rec-del svg { width: 26px; height: 26px; display: block; stroke: currentColor; pointer-events: none; }
+#rec-ph #rec-send { right: 0; background: var(--send-bg); color: var(--send-ico); }
+#rec-ph #rec-send .sp-ico { width: 22px; height: 22px; display: block; pointer-events: none; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+#rec-ph .rp-btn:active { filter: brightness(.8); }
 #input-wrapper.rec-on #message-input, #input-wrapper.rec-on #nick-input { caret-color: transparent; pointer-events: none; }
 #input-wrapper.rec-on #send-btn, #input-wrapper.rec-on #msg-line { opacity: 0 !important; animation: none !important; }
 @keyframes recblink { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
 #tool-row { display: grid; grid-template-rows: 1fr; transition: none; }
 #tool-in { min-height: 0; overflow: hidden; border-radius: 0 0 19px 19px; }
 #tool-pad { border-radius: 0 0 19px 19px; }
-#tool-pad { --tb-h: 18px; --tb-w: 42px; --tp-gap: 9px; display: flex; justify-content: flex-start; align-items: center; gap: var(--tp-gap); padding: 4px 10px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+#tool-pad { --tb-h: 18px; --tb-w: 42px; --tp-gap: 9px; display: flex; justify-content: flex-start; align-items: center; gap: var(--tp-gap); padding: 4px 10px 0; overflow-x: hidden; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 #tool-pad::-webkit-scrollbar { display: none; }
 #tool-pad.tp-fit { justify-content: space-evenly; gap: 0; overflow-x: hidden; }
 #tool-pad .tb svg { width: 16px; height: 16px; }
@@ -517,6 +524,27 @@ user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; trans
 }
 .tb:active { background: var(--c-33); }
 #tool-row { position: relative; z-index: 2; }
+/* + tuşu: foto, kamera ve ses kaydı kapalıyken gizli; açılınca şeridin tamamını kaplar, + yerine < olur */
+#tool-pad #tb-plus .ic-c { display: none; }
+#tool-pad.tp-plus #tb-plus .ic-p { display: none; }
+#tool-pad.tp-plus #tb-plus .ic-c { display: block; }
+#tool-pad #tb-plus svg { width: 20px; height: 20px; }
+#tool-pad:not(.tp-plus) :is(#tb-photo, #tb-cam, #mic-wrap) { display: none !important; }
+#tool-pad.tp-plus > .tb-grp > :not(#tb-plus):not(#tb-photo):not(#tb-cam):not(#mic-wrap) { display: none !important; }
+/* tek sıra: +, arama, ortak not, çevrimdışı not, tarih, leap */
+#tool-pad #tb-plus { order: 0; }
+#tool-pad #tb-call { order: 1; }
+#tool-pad #notes-btn { order: 2; }
+#tool-pad #onotes-btn { order: 3; }
+#tool-pad #tb-cal { order: 4; }
+#tool-pad #tb-leap { order: 5; }
+#tool-pad #live-toggle { display: none !important; }
+#tool-pad.tp-plus #tb-plus { order: 0; }
+#tool-pad.tp-plus #tb-photo { order: 1; }
+#tool-pad.tp-plus #tb-cam { order: 2; }
+#tool-pad.tp-plus #mic-wrap { order: 3; }
+#input-wrapper.rec-on #tb-plus { pointer-events: none; }
+#input-wrapper.call-hide #tool-pad #tb-plus { opacity: 0; pointer-events: none; }
 .leap-pop { position: absolute; z-index: 1; pointer-events: none; white-space: nowrap; color: var(--warn); font: 700 13px/1 'Lexend', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: color-mix(in srgb, var(--c-111) 72%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--warn) 22%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; transform: translate(-50%, -100%); }
 /* masaüstü: leap +/- rakamı küçük bir etiket, her şeyin üstünde */
 @media (min-width: 769px) { .leap-pop { z-index: 20; padding: 3px 6px; background: var(--c-111); font-size: 11.5px; } }
@@ -528,6 +556,7 @@ user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; trans
 #input-wrapper.chat-off #tb-cal { pointer-events: auto; }
 .tb svg { width: 18px; height: 18px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 /* şeride taşınan tuşlar (göz, not, yenile, canlı mesaj, çevrimdışı not) */
+#eye-btn, #refresh-btn { display: none !important; }
 #tool-pad #eye-btn, #tool-pad #notes-btn, #tool-pad #refresh-btn, #tool-pad #live-toggle, #tool-pad #onotes-btn { justify-content: center; flex: 0 0 auto; box-sizing: border-box; width: var(--tb-w); height: var(--tb-h); padding: 0 !important; margin: 0 !important; border-radius: calc(var(--tb-h) / 2); background: var(--c-22); color: var(--c-cc); }
 #tool-pad #eye-btn:active, #tool-pad #notes-btn:active, #tool-pad #refresh-btn:active, #tool-pad #live-toggle:active, #tool-pad #onotes-btn:active { background: var(--c-33); }
 #tool-pad #live-toggle.on, #tool-pad #notes-btn.unseen { color: var(--warn); }
@@ -543,7 +572,7 @@ body:not(.lv-admin):not(.pin-third) #tb-call { display: none; }
 #input-wrapper.has-text #tool-pad { opacity: .35; pointer-events: none; }
 #input-wrapper.has-text2 #tool-row { grid-template-rows: 0fr; visibility: hidden; transition: none; }
 #input-wrapper.rec-on #tool-pad { opacity: 1; pointer-events: auto; }
-#input-wrapper.rec-on #tool-row { grid-template-rows: 1fr; visibility: visible; transition: none; }
+#input-wrapper.rec-on #tool-row { grid-template-rows: 0fr; visibility: hidden; transition: none; }
 #input-wrapper.chat-off .tb:not(#onotes-btn) { pointer-events: none; }
 body:not(.lv-admin) #onotes-btn { display: none !important; }
 #input-wrapper.rec-on .tb:not(#mic-btn) { opacity: 0; pointer-events: none; }
@@ -1823,15 +1852,15 @@ font: 700 12px/1.4 'Lexend', sans-serif; color: #ff8a80; opacity: 0; pointer-eve
 transition: opacity .45s ease;
 }
 /* diğer tuşlar: geri gelirken yavaş, giderken hızlı */
-#input-wrapper #tool-pad :is(#tb-photo, #tb-cam, #mic-btn) { transition: opacity .45s ease, transform .45s cubic-bezier(.3,.8,.25,1), background-color .12s ease, width .28s cubic-bezier(.4,0,.2,1); }
-#input-wrapper.call-hide #tool-pad :is(#tb-photo, #tb-cam, #mic-btn) { opacity: 0; transform: scale(.6); pointer-events: none; transition: opacity .16s ease, transform .16s ease, background-color .12s ease, width .28s cubic-bezier(.4,0,.2,1); }
+#input-wrapper #tool-pad :is(#tb-photo, #tb-cam, #mic-btn, #notes-btn) { transition: opacity .45s ease, transform .45s cubic-bezier(.3,.8,.25,1), background-color .12s ease, width .28s cubic-bezier(.4,0,.2,1); }
+#input-wrapper.call-hide #tool-pad :is(#tb-photo, #tb-cam, #mic-btn, #notes-btn) { opacity: 0; transform: scale(.6); pointer-events: none; transition: opacity .16s ease, transform .16s ease, background-color .12s ease, width .28s cubic-bezier(.4,0,.2,1); }
 /* 3828: mikrofon 2. sayfada; aramada boşluk kalmasın, soluk ve tıklanamaz görünür */
 body.pin-third #input-wrapper.call-hide #tool-pad #mic-btn { opacity: .35; transform: none; pointer-events: none; }
 /* uzama / küçülme */
 #input-wrapper #tool-pad #tb-call { transition: width .3s cubic-bezier(.3,.8,.25,1), margin .3s cubic-bezier(.3,.8,.25,1), background-color .3s ease, opacity .18s ease; }
-#input-wrapper.call-wide:not(.mx-on) #tool-pad #tb-call { width: var(--cl-w); margin-left: var(--cl-ml); margin-right: var(--cl-mr); background: color-mix(in srgb, var(--bad) 26%, var(--c-22)); }
+#input-wrapper.call-wide:not(.mx-on) #tool-pad #tb-call { position: relative; z-index: 2; width: var(--cl-w); margin-left: var(--cl-ml); margin-right: var(--cl-mr); background: color-mix(in srgb, var(--bad) 26%, var(--c-22)); }
 #input-wrapper.call-wide:not(.mx-on) #tool-pad #tb-call.live .cl-name { opacity: 1; transition: opacity .22s ease .08s; }
-#input-wrapper.call-nt #tool-pad #tb-call, #input-wrapper.call-nt #tool-pad :is(#tb-photo, #tb-cam, #mic-btn), #input-wrapper.call-nt #tool-pad #tb-call .cl-name { transition: none !important; }
+#input-wrapper.call-nt #tool-pad #tb-call, #input-wrapper.call-nt #tool-pad :is(#tb-photo, #tb-cam, #mic-btn, #notes-btn), #input-wrapper.call-nt #tool-pad #tb-call .cl-name { transition: none !important; }
 </style>
 <style id="vn-leapcoin">#vn-sysbar .vs-l svg { width: 15px; height: 15px; stroke-width: 1; }
 #vn-sysbar .vs-lw .vs-l, #vn-sysbar .vs-lw .vs-l > span { font-size: 11.5px; line-height: 1; }
@@ -2048,7 +2077,7 @@ else { root.classList.add('pin-locked'); }
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
   </div>
 </div>
-<div id="typing-indicator"><span id="live-toggle" role="switch" aria-checked="false" aria-label="Dinamik mesaj" title="Dinamik mesaj"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"></circle><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path></svg></span></div>
+<div id="typing-indicator"></div>
 <div id="input-area">
   <div id="input-wrapper">
     <div id="reply-bar">
@@ -2060,13 +2089,14 @@ else { root.classList.add('pin-locked'); }
         <textarea id="nick-input" rows="1" wrap="off" name="chat-label" placeholder="İsim" tabindex="1" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></textarea><span id="nick-dot" aria-hidden="true">·</span>
         <div id="msg-wrap"><textarea id="message-input" placeholder="Bağlanıyor..." tabindex="2"></textarea><div id="ph-overlay" aria-hidden="true"><span id="ph-text">Bağlanıyor...</span></div></div>
       </div>
-      <div id="rec-ph" aria-hidden="true"><div class="rp-main"><i class="rp-dot"></i><span class="rp-t">0:00</span></div><span class="rp-h"></span></div>
+      <div id="rec-ph"><button type="button" class="rp-btn" id="rec-del" aria-label="Kaydı sil"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button><div class="rp-main"><i class="rp-dot"></i><span class="rp-t">0:00</span></div><span class="rp-h"></span><button type="button" class="rp-btn" id="rec-send" aria-label="Kaydı gönder"><svg class="sp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.25 12L3.75 20.5L6.25 14.5L14.25 12L6.25 9.5L3.75 3.5Z"/></svg></button></div>
       <button id="send-btn" type="button" aria-label="Gönder" disabled><svg class="sp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.25 12L3.75 20.5L6.25 14.5L14.25 12L6.25 9.5L3.75 3.5Z"/></svg></button>
     </div>
         <div id="tool-row"><div id="tool-in"><div id="tool-pad">
       <div class="tb-grp">
         <button type="button" class="tb tb-wide" id="tb-leap" aria-label="Leap"><span class="tb-txt">0</span></button>
         <button type="button" class="tb tb-wide" id="tb-cal" aria-label="Takvim"><span class="tb-txt"></span></button>
+        <button type="button" class="tb" id="tb-plus" aria-label="Aç" aria-expanded="false"><svg class="ic-p" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="ic-c" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
         <button type="button" class="tb" id="tb-photo" aria-label="Fotoğraf gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></button>
         <button type="button" class="tb" id="tb-cam" aria-label="Fotoğraf çek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
         <button type="button" class="tb" id="tb-call" aria-label="Ara"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span class="cl-name" aria-hidden="true"></span></button>
@@ -2074,7 +2104,7 @@ else { root.classList.add('pin-locked'); }
       <div class="tb-grp">
         <div id="mic-wrap">
           <div id="rec-ext"><button type="button" class="rx" id="rec-trash" aria-label="Kaydı sil"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button><span class="rx" id="rec-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></div>
-          <button type="button" class="tb" id="mic-btn" aria-label="Ses kaydet (basılı tut)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+          <button type="button" class="tb" id="mic-btn" aria-label="Ses kaydet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
         </div>
         <button type="button" class="tb" id="onotes-btn" aria-label="Çevrimdışı not" title="Çevrimdışı not"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg></button>
       </div>
@@ -3017,6 +3047,32 @@ refreshBtn.addEventListener('pointerdown', (e) => e.preventDefault());
 document.getElementById('refresh-no').addEventListener('click', closeRefreshModal);
 document.getElementById('refresh-yes').addEventListener('click', () => { refreshModal.classList.remove('show'); doRefresh(); });
 refreshModal.addEventListener('click', (e) => { if (e.target === refreshModal) closeRefreshModal(); });
+/* iki parmakla yukarıdan aşağı kaydırma: yenile sorusunu açar */
+(function () {
+let g = null;
+const ok = (t) => !(t && t.closest && t.closest('#viewer, .modal, [id$="-modal"], textarea, input'));
+document.addEventListener('touchstart', (e) => {
+if (e.touches.length !== 2) { if (e.touches.length > 2) g = null; return; }
+if (refreshModal.classList.contains('show') || !ok(e.target) || (viewer && viewer.classList.contains('show'))) { g = null; return; }
+const a = e.touches[0], b = e.touches[1];
+g = { ay: a.clientY, by: b.clientY, ax: a.clientX, bx: b.clientX, ia: a.identifier, ib: b.identifier, done: false, st: chatArea.scrollTop };
+chatArea.scrollTop = g.st;
+}, { passive: true });
+document.addEventListener('touchmove', (e) => {
+if (g && e.touches.length === 2) { if (e.cancelable) e.preventDefault(); if (chatArea.scrollTop !== g.st) chatArea.scrollTop = g.st; }
+if (!g || g.done || e.touches.length !== 2) return;
+let a = null, b = null;
+for (const t of e.touches) { if (t.identifier === g.ia) a = t; else if (t.identifier === g.ib) b = t; }
+if (!a || !b) return;
+const da = a.clientY - g.ay, db = b.clientY - g.by;
+const dxa = Math.abs(a.clientX - g.ax), dxb = Math.abs(b.clientX - g.bx);
+const dist0 = Math.hypot(g.ax - g.bx, g.ay - g.by), dist1 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+if (Math.abs(dist1 - dist0) > 60) { g = null; return; }   /* kıstırma/zoom */
+if (da > 90 && db > 90 && dxa < da * 0.8 && dxb < db * 0.8) { g.done = true; openRefreshModal(); }
+}, { passive: false });
+document.addEventListener('touchend', () => { g = null; }, { passive: true });
+document.addEventListener('touchcancel', () => { g = null; }, { passive: true });
+})();
 const nolinkModal = document.getElementById('nolink-modal');
 let nolinkKbWas = false;
 const LINK_TLDS = 'com|net|org|edu|gov|int|mil|info|biz|name|pro|mobi|app|dev|io|ai|co|tv|me|gg|ly|be|it|fm|to|cc|ws|vc|sh|lat|xyz|top|site|online|store|shop|club|live|link|page|click|cloud|tech|blog|news|media|wiki|art|fun|world|life|space|website|digital|network|email|agency|studio|design|world|zone|today|social|chat|team|group|center|work|works|games|game|bet|casino|porn|sex|xxx|adult|tr|de|uk|us|ru|fr|es|nl|pl|ua|jp|cn|kr|in|br|ar|mx|ca|au|nz|eu|ch|at|se|no|dk|fi|gr|cz|ro|bg|hu|pt|ie|il|ir|iq|sa|ae|az|kz|id|vn|th|my|ph|pk|bd|eg|ma|dz|tn|za|ng|ke|cy|nu|su|so|st|tk|ml|ga|cf|gq|ink|bio|icu|win|vip|wtf|lol|one|day|ltd|inc|llc|biz|asia|tel|jobs|travel|museum|coop|aero|cat|im|is|la|li|lu|lv|lt|ee|by|am|ge|md|mk|rs|hr|si|sk|ba|al|me|ac|ad|ag|ax|bz|cx|dj|gl|gs|ht|ky|mn|mu|nf|pm|pw|re|sc|sx|tc|tf|tl|tm|vg|vu|wf|yt';
@@ -4977,7 +5033,8 @@ var callUi = { target: null, timers: [], first: true };
 function callUiGeom() {
 try {
 const wr = document.getElementById('input-wrapper'), call = document.getElementById('tb-call');
-const ph = document.getElementById('tb-photo'), mic = document.getElementById('mic-btn');
+let ph = document.getElementById('tb-photo'); const mic = document.getElementById('mic-btn');
+if (ph && ph.offsetParent === null) ph = document.getElementById('tb-plus');
 if (!wr || !call || !ph || !mic || call.offsetParent === null) return;
 const mw = mic.parentNode;
 /* ölçüm dönüşümlerden (scale) ve mevcut uzamadan bağımsız: sadece yerleşim (offset) değerleri ve kenar boşlukları kullanılır;
@@ -4988,8 +5045,10 @@ const cw0 = call.offsetWidth + ml + mr;
 const boxL = call.offsetLeft - ml;
 const a = Math.max(0, Math.round(boxL - ph.offsetLeft));
 const tpad = document.getElementById('tool-pad');
-const micNear = !!tpad && mw.offsetLeft > boxL && (mw.getBoundingClientRect().right - tpad.getBoundingClientRect().left + tpad.scrollLeft) <= tpad.clientWidth + 1;
-const b = micNear ? Math.max(0, Math.round((mw.offsetLeft + mw.offsetWidth) - (boxL + cw0))) : 0;
+/* sağda ortak not tuşu varsa arama tuşu onun üzerine de uzanır */
+const nb = document.getElementById('notes-btn');
+const nbOk = !!nb && nb.offsetParent !== null && nb.offsetLeft > boxL;
+const b = nbOk ? Math.max(0, Math.round((nb.offsetLeft + nb.offsetWidth) - (boxL + cw0))) : 0;
 if (!(cw0 > 0)) return;
 const total = a + cw0 + b;
 const set = (k, v) => { if (wr.style.getPropertyValue(k) !== v) wr.style.setProperty(k, v); };
@@ -5019,6 +5078,7 @@ const T = (fn, ms) => callUi.timers.push(setTimeout(fn, ms));
 if (want) {
 if (firstRun) {
 /* sayfa açılırken zaten arama varsa: animasyonsuz son hal */
+if (window.__plusClose) window.__plusClose(null, true);
 wr.classList.add('call-nt'); call.classList.add('live'); callUiGeom();
 wr.classList.add('call-hide', 'call-wide');
 void wr.offsetWidth; T(() => wr.classList.remove('call-nt'), 60);
@@ -5031,7 +5091,8 @@ call.classList.add('live');                     /* 1) simge döner (.5s) */
 T(() => { wr.classList.add('call-hide'); }, 500);   /* 2) kısa bekleme: diğer tuşlar gizlenir */
 T(() => { callUiGeom(); wr.classList.add('call-wide'); }, 680); /* 3) tuş uzar, isim gelir */
 };
-if (window.__tpSlide0) window.__tpSlide0(go); else go();   /* önce sola kay, sonra animasyon */
+const go2 = () => { if (window.__tpSlide0) window.__tpSlide0(go); else go(); };
+if (window.__plusClose) window.__plusClose(() => { if (callUi.target === true) go2(); }); else go2();   /* önce sola kay, sonra animasyon */
 } else {
 call.classList.remove('live');                  /* 1) simge geri döner (.5s), arama kapanır */
 T(() => { wr.classList.remove('call-wide'); }, 500); /* 2) tuş küçülür */
@@ -5441,20 +5502,36 @@ const MIC_ICON_HTML = micBtn.innerHTML;
 const MIC_HOLD_MS = 250;
 let micX0 = 0, micY0 = 0;
 let sendPid = null, sendX0 = 0, sendY0 = 0;
+const SEND_HOLD_MS = 500;
+let sendHoldT = null, sendHeld = false;
+const clearSendHold = () => { if (sendHoldT) { clearTimeout(sendHoldT); sendHoldT = null; } };
 sendBtn.addEventListener('pointerdown', (event) => {
 if (event.pointerType === 'mouse' && event.button !== 0) return;
 event.preventDefault();
 sendBtn.classList.add('pressed');
 sendPid = event.pointerId;
 sendX0 = event.clientX; sendY0 = event.clientY;
+sendHeld = false; clearSendHold();
+sendHoldT = setTimeout(() => {
+sendHoldT = null;
+if (window.__liveToggle && window.__liveToggle()) {
+sendHeld = true;
+try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+}
+}, SEND_HOLD_MS);
 try { sendBtn.setPointerCapture(event.pointerId); } catch (e) {}
+});
+sendBtn.addEventListener('pointermove', (event) => {
+if (sendHoldT && event.pointerId === sendPid && Math.hypot(event.clientX - sendX0, event.clientY - sendY0) > 12) clearSendHold();
 });
 sendBtn.addEventListener('pointerup', (event) => {
 sendBtn.classList.remove('pressed');
+clearSendHold();
 if (event.pointerId !== sendPid) return;
 sendPid = null;
 lastPointerAction = Date.now(); window.__sendAt = lastPointerAction;
 try { sendBtn.releasePointerCapture(event.pointerId); } catch (e) {}
+if (sendHeld) { sendHeld = false; return; }
 const r = sendBtn.getBoundingClientRect();
 const inside = event.clientX >= r.left - 12 && event.clientX <= r.right + 12 &&
 event.clientY >= r.top - 12 && event.clientY <= r.bottom + 12;
@@ -5464,7 +5541,7 @@ if (recLocked && recMR) { stopRec(true); return; }
 sendMessage();
 setTimeout(() => { if (!nolinkModal.classList.contains('show')) messageInput.focus(); }, 10);
 });
-sendBtn.addEventListener('pointercancel', () => { sendBtn.classList.remove('pressed'); sendPid = null; });
+sendBtn.addEventListener('pointercancel', () => { sendBtn.classList.remove('pressed'); sendPid = null; sendHeld = false; clearSendHold(); });
 sendBtn.addEventListener('lostpointercapture', () => sendBtn.classList.remove('pressed'));
 sendBtn.addEventListener('contextmenu', (e) => e.preventDefault());
 sendBtn.addEventListener('click', () => {
@@ -5483,15 +5560,11 @@ event.preventDefault();
 if (recLocked && recMR) { recLockTapId = event.pointerId; try { micBtn.setPointerCapture(event.pointerId); } catch (e) {} return; }
 recKbWas = (document.activeElement === messageInput);
 clearPress();
+longReady = false;
 pressActive = true;
 pressId = event.pointerId;
 micX0 = event.clientX; micY0 = event.clientY;
 try { micBtn.setPointerCapture(event.pointerId); } catch (e) {}
-pressTimer = setTimeout(() => {
-pressTimer = null;
-longReady = true;
-if (!editingId) startRec();
-}, MIC_HOLD_MS);
 });
 micBtn.addEventListener('pointermove', (event) => {
 if (pressActive && event.pointerId === pressId && !longReady && document.body.classList.contains('lv-admin')) {
@@ -5516,14 +5589,13 @@ return;
 }
 if (!pressActive || event.pointerId !== pressId) return;
 pressActive = false;
-const wasLong = longReady;
-const zone = (wasLong && recMR) ? recZoneAt(event.clientX, event.clientY) : null;
-clearPress();
-if (!wasLong) { flashStatus('Ses kaydı için mikrofona basılı tut'); return; }
-if (zone === 'lock') { lockRec(); return; }
-const cancel = zone === 'trash';
-if (cancel && recMR) flashStatus('Ses kaydı iptal edildi');
-stopRec(!cancel);
+const rr2 = micBtn.getBoundingClientRect();
+const ins2 = event.clientX >= rr2.left - 12 && event.clientX <= rr2.right + 12 &&
+event.clientY >= rr2.top - 12 && event.clientY <= rr2.bottom + 12;
+if (!ins2 || Math.hypot(event.clientX - micX0, event.clientY - micY0) > 12) return;
+if (recMR || editingId) return;
+longReady = true;
+startRec();
 });
 micBtn.addEventListener('pointercancel', (event) => {
 if (recLockTapId !== null && event.pointerId === recLockTapId) { recLockTapId = null; return; }
@@ -5809,6 +5881,7 @@ recT0 = Date.now(); sendRec('rec'); recBeat = setInterval(() => sendRec('rec'), 
 recGuardStart();
 micBtn.classList.add('rec');
 showRecUi();
+lockRec();
 recAuto = setTimeout(() => stopRec(true), 120000);
 } catch (e) { setAudSess('playback'); relRecHold(); flashStatus('Mikrofon izni gerekli'); }
 }
@@ -5818,6 +5891,12 @@ const recExt = document.getElementById('rec-ext');
 const recTrashEl = document.getElementById('rec-trash');
 const recLockEl = document.getElementById('rec-lock');
 const REC_TXT = 'Ses kaydediliyor...', REC_TXT_TRASH = 'Bırakınca iptal edilecek', REC_TXT_LOCK = 'Bırakınca kilitlenecek', REC_TXT_LOCKED = 'Ses kaydediliyor... (kilitli)';
+{
+const rd = document.getElementById('rec-del'), rs = document.getElementById('rec-send');
+[rd, rs].forEach((b) => { if (b) b.addEventListener('mousedown', (e) => e.preventDefault()); });
+if (rd) rd.addEventListener('click', () => { if (!recMR) return; flashStatus('Ses kaydı iptal edildi'); stopRec(false); });
+if (rs) rs.addEventListener('click', () => { if (!recMR) return; stopRec(true); });
+}
 recTrashEl.addEventListener('click', () => {
 if (!recLocked || !recMR) return;
 flashStatus('Ses kaydı iptal edildi');
@@ -5857,7 +5936,9 @@ const w = micBtn.parentNode;
 const pad = document.getElementById('tool-pad');
 let cam = document.getElementById('tb-cam'), call = document.getElementById('tb-call');
 /* mikrofon başka bir sayfadaysa (3828): kayıt şeridi o sayfada mikrofonun solundaki iki tuşun üstüne açılır */
-if (document.body.classList.contains('pin-third')) {
+if (pad.classList.contains('tp-plus')) {
+cam = document.getElementById('tb-photo'); call = document.getElementById('tb-cam');
+} else if (document.body.classList.contains('pin-third')) {
 const it = Array.prototype.filter.call(pad.querySelectorAll(':scope > .tb-grp > *'), (el) => getComputedStyle(el).display !== 'none');
 const k = it.indexOf(w);
 if (k >= 2) { cam = it[k - 2]; call = it[k - 1]; }
@@ -9157,7 +9238,7 @@ else if (mqMobile.addListener) mqMobile.addListener(placeNotesBtn);
 (function initToolStrip() {
 const pad = document.getElementById('tool-pad');
 if (!pad) { window.__mxClose = () => {}; window.__mxFit = () => {}; return; }
-const IDS = ['tb-photo', 'tb-cam', 'tb-call', 'mic-wrap', 'eye-btn', 'refresh-btn', 'notes-btn', 'live-toggle', 'onotes-btn'];
+const IDS = ['tb-plus', 'tb-photo', 'tb-cam', 'tb-call', 'mic-wrap', 'eye-btn', 'refresh-btn', 'notes-btn', 'live-toggle', 'onotes-btn'];
 const PAD = 10;
 const mqD = window.matchMedia('(min-width: 769px)');
 let last = '';
@@ -9174,7 +9255,7 @@ if (pad.classList.contains('tp-fit')) pad.classList.remove('tp-fit');
 const it = Array.prototype.filter.call(pad.querySelectorAll(':scope > .tb-grp > *'), vis);
 if (!it.length) return;
 const li = it.indexOf(document.getElementById('tb-leap'));
-const p1 = li >= 0 ? it.slice(0, li + 1) : it, p2 = li >= 0 ? it.slice(li + 1) : [];
+const p1 = it, p2 = [];
 /* her sayfada aralık sabit; tuşlar o sayfanın boş alanına göre genişler.
    genişlik ölçümü tuşların anlık hâlinden (ör. uzamış arama tuşu) bağımsızdır: yazılı tuşlar (takvim, leap) kendi yazısı kadar, diğerleri eşit pay alır */
 const isW = (el) => el.classList.contains('tb-wide');
@@ -9603,16 +9684,86 @@ const val = liveMode ? 'static' : 'dynamic';
 lsSet(LIVE_KEY, val);
 apply(val, false);
 });
-if (tgl) {
-tgl.addEventListener('pointerdown', (e) => { if (e.cancelable) e.preventDefault(); });
-tgl.addEventListener('mousedown', (e) => e.preventDefault());
-tgl.addEventListener('click', (e) => {
-if (!allowed) return;
-if (e.button !== undefined && e.button !== 0) return;
+window.__liveToggle = () => {
+if (!allowed) return false;
+if (document.documentElement.classList.contains('pin-locked')) return false;
 const val = liveMode ? 'static' : 'dynamic';
 lsSet(LIVE_KEY, val);
 apply(val, false);
+return true;
+};
+})();
+(function initPlusStrip() {
+const pad = document.getElementById('tool-pad'), btn = document.getElementById('tb-plus');
+if (!pad || !btn) return;
+const trio = ['tb-photo', 'tb-cam', 'mic-wrap'];
+const OFF = { opacity: 0, transform: 'translateX(-14px) scaleX(.2)', transformOrigin: 'left center' };
+const ON = { opacity: 1, transform: 'none', transformOrigin: 'left center' };
+let busy = false;
+function set(open) {
+pad.classList.toggle('tp-plus', open);
+btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+btn.setAttribute('aria-label', open ? 'Kapat' : 'Aç');
+pad.scrollLeft = 0;
+if (window.__mxFit) window.__mxFit();
+}
+function anim(from, to, ms, step) {
+trio.forEach((id, i) => {
+const el = document.getElementById(id);
+if (el && el.animate) { try { el.animate([from, to], { duration: ms, delay: i * step, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }); } catch (e) {} }
 });
+}
+btn.addEventListener('click', () => {
+if (busy || document.getElementById('input-wrapper').classList.contains('rec-on')) return;
+if (pad.classList.contains('tp-plus')) {
+busy = true;
+anim(ON, OFF, 140, 30);
+setTimeout(() => {
+set(false);
+trio.forEach((id) => { const el = document.getElementById(id); if (el && el.getAnimations) el.getAnimations().forEach((a) => a.cancel()); });
+busy = false;
+}, 230);
+} else {
+set(true);
+anim(OFF, ON, 260, 60);
+setTimeout(() => { trio.forEach((id) => { const el = document.getElementById(id); if (el && el.getAnimations) el.getAnimations().forEach((a) => a.cancel()); }); }, 460);
+}
+});
+btn.addEventListener('mousedown', (e) => e.preventDefault());
+function closeStrip(cb, instant) {
+const done = () => { if (cb) { try { cb(); } catch (e) {} } };
+if (!pad.classList.contains('tp-plus')) { done(); return; }
+if (instant) {
+set(false);
+trio.forEach((id) => { const el = document.getElementById(id); if (el && el.getAnimations) el.getAnimations().forEach((a) => a.cancel()); });
+busy = false; done(); return;
+}
+if (busy) { setTimeout(() => closeStrip(cb), 120); return; }
+busy = true;
+anim(ON, OFF, 140, 30);
+setTimeout(() => {
+set(false);
+trio.forEach((id) => { const el = document.getElementById(id); if (el && el.getAnimations) el.getAnimations().forEach((a) => a.cancel()); });
+busy = false; done();
+}, 230);
+}
+window.__plusClose = closeStrip;
+['tb-photo', 'tb-cam'].forEach((id) => {
+const el = document.getElementById(id);
+if (el) el.addEventListener('click', () => { closeStrip(); });
+});
+let micPressed = false;
+const micW = document.getElementById('mic-wrap');
+const wrapEl = document.getElementById('input-wrapper');
+if (micW && wrapEl) {
+micW.addEventListener('pointerdown', () => { if (pad.classList.contains('tp-plus')) micPressed = true; }, true);
+try {
+new MutationObserver(() => {
+if (wrapEl.classList.contains('rec-on')) return;
+if (micPressed) { micPressed = false; closeStrip(); }
+}).observe(wrapEl, { attributes: true, attributeFilter: ['class'] });
+} catch (e) {}
+btn.addEventListener('click', () => { micPressed = false; });
 }
 })();
 (function initNickLock() {
@@ -9628,7 +9779,7 @@ let x0 = 0, y0 = 0, lx = 0, ly = 0, on = false;
 const recOn = () => line.classList.contains('rec-on');
 area.addEventListener('touchstart', (e) => {
 const t = e.touches[0];
-on = !!t && e.touches.length === 1 && document.body.classList.contains('lv-admin') && !recOn() && !(e.target.closest && e.target.closest('#rec-ext, #tool-pad'));
+on = !!t && e.touches.length === 1 && document.body.classList.contains('lv-admin') && !recOn() && !(e.target.closest && e.target.closest('#rec-ext, #mic-wrap'));
 if (!on) return;
 x0 = lx = t.clientX; y0 = ly = t.clientY;
 }, { passive: true });
