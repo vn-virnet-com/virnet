@@ -5067,6 +5067,8 @@ function callUiSync(live) {
 try {
 const wr = document.getElementById('input-wrapper'), call = document.getElementById('tb-call');
 if (!wr || !call) return;
+/* + açıkken arama tuşu gizli (display:none) olduğundan animasyon hiç başlamıyordu: önce + kapansın, sonra arama animasyonu oynasın */
+if (live && window.__plusClose && document.getElementById('tool-pad').classList.contains('tp-plus')) { window.__plusClose(() => callUiSync(true)); return; }
 const nm = call.querySelector('.cl-name');
 if (live && vcLive && nm) { const t = String(vcLive.name || 'Arama'); if (nm.textContent !== t) nm.textContent = t; }
 const want = !!live && call.offsetParent !== null;
