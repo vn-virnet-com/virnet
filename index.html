@@ -4076,6 +4076,51 @@ el.classList.toggle('big-emoji', isSingleEmoji(text));
 function renderBodyHtml(text) {
 return escapeHtml(text).replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
 }
+/* Not görünümüne tıklanan noktayı ham metindeki imleç konumuna çevirir (** işaretleri görünümde yok) */
+function noteCaretFromClick(view, raw, ev) {
+const r = { idx: raw.length, hit: false, y: 0, vs: view.scrollTop };
+if (!ev || typeof ev.clientX !== 'number' || (!ev.clientX && !ev.clientY)) return r;
+let node = null, off = 0;
+try {
+if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(ev.clientX, ev.clientY); if (p) { node = p.offsetNode; off = p.offset; } }
+else if (document.caretRangeFromPoint) { const c = document.caretRangeFromPoint(ev.clientX, ev.clientY); if (c) { node = c.startContainer; off = c.startOffset; } }
+} catch (e) {}
+if (!node || !view.contains(node)) return r;
+let d = 0;
+try { const rg = document.createRange(); rg.setStart(view, 0); rg.setEnd(node, off); d = rg.toString().length; } catch (e) { return r; }
+const map = []; let pos = 0, m;
+const re = /\*\*(.*?)\*\*/g;
+while ((m = re.exec(raw))) {
+for (; pos < m.index; pos++) map.push(pos);
+for (let k = m.index + 2; k < m.index + m[0].length - 2; k++) map.push(k);
+pos = m.index + m[0].length;
+}
+for (; pos < raw.length; pos++) map.push(pos);
+r.idx = d < map.length ? map[d] : raw.length;
+r.hit = node.nodeType === 3;
+r.y = ev.clientY - view.getBoundingClientRect().top;
+return r;
+}
+/* Düzenleme alanını odakla, imleci tıklanan yere koy, kaydırmayı olduğu gibi tut */
+function noteApplyCaret(edit, at) {
+try { edit.focus({ preventScroll: true }); } catch (e) { try { edit.focus(); } catch (e2) {} }
+try { edit.setSelectionRange(at.idx, at.idx); } catch (e) {}
+edit.scrollTop = at.vs;
+if (!at.hit) return;
+try {
+const cs = getComputedStyle(edit);
+const d = document.createElement('div');
+['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'tabSize'].forEach((k) => { d.style[k] = cs[k]; });
+d.style.cssText += ';position:absolute;visibility:hidden;left:-9999px;top:0;box-sizing:border-box;border:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;width:' + edit.clientWidth + 'px;';
+d.appendChild(document.createTextNode(edit.value.slice(0, at.idx)));
+const sp = document.createElement('span'); sp.textContent = edit.value.slice(at.idx, at.idx + 1) || '.';
+d.appendChild(sp);
+document.body.appendChild(d);
+const top = sp.offsetTop, lh = parseFloat(cs.lineHeight) || sp.offsetHeight || 19;
+d.remove();
+edit.scrollTop = Math.max(0, Math.round(top - (at.y - lh / 2)));
+} catch (e) {}
+}
 function msgTsOfId(id) { const mt = /^msg-(\d{10,})-/.exec(id || ''); return mt ? parseInt(mt[1], 10) : null; }
 function layoutNicks() {
 const cs = { prev: null, prevMedia: null };
@@ -7291,16 +7336,14 @@ notesBtn.dataset.pos = pos;
 mxMove();
 layoutNotesPop();
 }
-function enterPopEdit() {
+function enterPopEdit(ev) {
 if (popEditing) return;
+const at = noteCaretFromClick(npView, qText, ev);
 popEditing = true;
 npEdit.value = qText;
 npView.style.display = 'none';
 npEdit.style.display = 'block';
-try { npEdit.focus(); } catch (e) {}
-const l = npEdit.value.length;
-try { npEdit.setSelectionRange(l, l); } catch (e) {}
-npEdit.scrollTop = npEdit.scrollHeight;
+noteApplyCaret(npEdit, at);
 }
 function finishPopEdit() {
 if (!popEditing) return;
@@ -9121,7 +9164,7 @@ npBack.addEventListener('mousedown', (e) => e.preventDefault());
 npBack.addEventListener('contextmenu', (e) => e.preventDefault());
 npBack.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (notesPop.classList.contains('show')) closeNotesPop(); });
 }
-npView.addEventListener('click', () => { if (!window.getSelection || window.getSelection().toString() === '') enterPopEdit(); });
+npView.addEventListener('click', (e) => { if (!window.getSelection || window.getSelection().toString() === '') enterPopEdit(e); });
 npEdit.addEventListener('input', () => { lastQInput = Date.now(); commitQNoteFromEdit(); });
 const isEmptyStatusArea = (t) => !!(t && t.closest && t.closest('#status-bar') &&
 !t.closest('#eye-btn, #refresh-btn, #notes-btn, #auto-chip'));
@@ -9435,16 +9478,14 @@ if (v === text) return;
 text = v;
 if (text) lsSet(KEY, text); else lsRemove(KEY);
 }
-function enterEdit() {
+function enterEdit(ev) {
 if (editing) return;
+const at = noteCaretFromClick(view, text, ev);
 editing = true; window.__onoteEditing = true;
 edit.value = text;
 view.style.display = 'none';
 edit.style.display = 'block';
-try { edit.focus(); } catch (e) {}
-const l = edit.value.length;
-try { edit.setSelectionRange(l, l); } catch (e) {}
-edit.scrollTop = edit.scrollHeight;
+noteApplyCaret(edit, at);
 }
 function finishEdit() {
 if (!editing) return;
@@ -9540,7 +9581,7 @@ if (n.nodeType === 1 && n.classList && n.classList.contains('msg') && !n.classLi
 }).observe(chatArea, { childList: true });
 new MutationObserver(() => { back.classList.remove('alert'); }).observe(pop, { attributes: true, attributeFilter: ['class'] });
 } catch (e) {}
-view.addEventListener('click', () => { if (!window.getSelection || window.getSelection().toString() === '') enterEdit(); });
+view.addEventListener('click', (e) => { if (!window.getSelection || window.getSelection().toString() === '') enterEdit(e); });
 edit.addEventListener('input', commit);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && editing) finishEdit(); });
 document.addEventListener('pointerdown', (e) => {
