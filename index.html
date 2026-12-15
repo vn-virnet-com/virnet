@@ -367,6 +367,16 @@ overflow: hidden; white-space: pre; resize: none; margin: 0; display: block;
 #emoji-btn.on svg:not(.em-x) { display: none; }
 #emoji-btn.on .em-x { display: block; }
 #emoji-btn.on { color: var(--accent); }
+#input-area { flex-wrap: wrap; row-gap: 8px; }
+#emoji-panel { display: none; width: 100%; box-sizing: border-box; padding: 6px; background: var(--c-111); border: 1px solid var(--c-33); border-radius: 26px; flex-direction: column; }
+#emoji-panel.show { display: flex; }
+#ep-cats { display: flex; gap: 2px; padding: 0 2px 6px; border-bottom: 1px solid var(--c-33); overflow-x: auto; scrollbar-width: none; }
+.ep-c { flex: 0 0 auto; width: 38px; height: 32px; padding: 0; border: 0; border-radius: 16px; background: transparent; font-size: 19px; cursor: pointer; }
+.ep-c.on { background: var(--c-33); }
+#ep-grid { height: 132px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; padding: 6px 0 0; scrollbar-width: none; }
+.ep-e { height: 40px; padding: 0; border: 0; border-radius: 12px; background: transparent; font-size: 25px; cursor: pointer; }
+.ep-e:hover { background: var(--c-22); }
+:is(.ep-e, .ep-c) .fe { display: block; width: 1.2em; height: 1.2em; line-height: 1.2em; margin: auto; }
 @media (min-width: 769px) { body.hw-kb #emoji-btn { display: flex; } body.hw-kb #nick-input { padding-left: 2px; } }
 #nick-input.nick-cut { text-align: left; }
 #message-input { transition: none; scrollbar-width: none; }
@@ -381,6 +391,7 @@ body.nick-locked #ph-overlay { left: 14px; }
 body.dm-on #tb-call, body.dm-on #nick-input, body.dm-on #nick-dot { display: none !important; }
 body.dm-on #message-input { padding-left: 14px; border-radius: var(--r-lg) 0 0 var(--r-lg); font-weight: 400 !important; }
 body.dm-on #ph-overlay { left: 14px; }
+@media (min-width: 769px) { body.hw-kb:is(.dm-on, .nick-locked) #message-input { padding-left: 11px; } body.hw-kb:is(.dm-on, .nick-locked) #ph-overlay { left: 11px; } }
 body.dm-on .msg.no-nick:not(.typing-msg) .msg-body:not(.msg-media-body) { font-weight: 400; }
 #message-input {
 flex: 1; min-width: 0; box-sizing: border-box; background: transparent; border: 0; color: var(--c-fff);
@@ -2123,6 +2134,7 @@ else { root.classList.add('pin-locked'); }
       </div>
     </div></div></div>
   </div>
+  <div id="emoji-panel"><div id="ep-cats"></div><div id="ep-grid"></div></div>
 </div>
 </div>
 <div id="pane-notes" class="pane">
@@ -9635,19 +9647,70 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', layo
 if (window.ResizeObserver) { try { new ResizeObserver(layout).observe(appEl); } catch (e) {} }
 })();
 (function initHwKeyboard() {
-/* Fiziksel klavye algılanınca ekran klavyesi hiç açılmaz (inputmode="none"); emoji tuşu ekran klavyesini aç/kapat yapar.
-   Fiziksel klavye yoksa her şey eskisi gibi çalışır. Sadece geniş (masaüstü) düzende devrede. */
+/* Fiziksel klavye algılanınca ekran klavyesi hiçbir zaman açılmaz (inputmode="none" + APK'da yerel engel); klavye kapanınca eskisi gibi döner.
+   Emoji tuşu sadece görünümü emoji/çarpı arasında çevirir, klavyeye ve odağa dokunmaz. Sadece geniş (masaüstü) düzende devrede. */
 const LS = 'vn_hwkb';
 const FIELD_SEL = 'textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="range"]):not([type="color"]):not([type="submit"])';
 const btn = document.getElementById('emoji-btn');
-let hw = false, emoji = false, hBefore = 0, shrunk = false;
+const panel = document.getElementById('emoji-panel');
+const EM = [
+['😀', '😀 😃 😄 😁 😆 😅 😂 🤣 🥲 ☺️ 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🤭 🤫 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠️ 👽 👾 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾'],
+['👍', '👍 👎 👌 🤌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👋 🤚 🖐️ ✋ 🖖 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🙏 🤝 ✍️ 💅 💪 🦾 🦵 🦶 👂 👃 🧠 🦷 🦴 👀 👁️ 👅 👄 👣 🦻 🦿 🤺'],
+['🧑', '👶 🧒 👦 👧 🧑 👨 👩 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🙇 🤦 🤷 👮 🕵️ 💂 👷 🤴 👸 🧙 🧚 🧛 🧜 🧞 🧟 🦸 🦹 🎅 🤶 💃 🕺 🚶 🏃 🤳 👫 👭 👬 💏 💑 👪 🧔 👱 👳 👲 🧕 🤵 👰 🤰 🤱 👼 🧝 🥷 🗣️ 👤 👥 💆 💇 🚣 🏊 🏄 🚴 🚵 🤸 🤼 🤽 🤾 🤹 🧘 🛀 🛌 🏋️ ⛹️ 🏌️ 🏇 🧗 👯 ⛷️ 🏂'],
+['❤️', '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💌 💋 💤 💢 💬 💭 💦 💨 💥 💫 ✨ ⭐ 🌟 🔥 💯 ✅ ❌ ❎ ✔️ ✖️ ➕ ➖ ➗ ❓ ❔ ❗ ❕ ‼️ ⁉️ ⚠️ 🚫 ⛔ 🔔 🔕 🎉 🎊 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟤 🔶 🔷 ▶️ ⏸️ ⏹️ ⏩ ⏪ 🔁 🔀 🔊 🔇 🆗 🆒 🆕 🆓 🔝 ➡️ ⬅️ ⬆️ ⬇️ ↩️ ♻️ ♥️ ♠️ ♦️ ♣️'],
+['🐶', '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐒 🐔 🐧 🐦 🦆 🦅 🦉 🦜 🕊️ 🦋 🐝 🐞 🐛 🐌 🐢 🐍 🦎 🐙 🦑 🦀 🐠 🐟 🐬 🐳 🦈 🐴 🦄 🐺 🐗 🐘 🦒 🦓 🐪 🐑 🐐 🐕 🐈 🐾 🌸 🌷 🌹 🌺 🌻 🌼 🌲 🌳 🌴 🌵 🌿 🍀 🍁 🍂 🍄 🌈 ☀️ 🌞 🌝 🌙 ⭐ ☁️ ⛅ 🌧️ ⛈️ 🌪️ ⛄ ❄️ ⚡ 💧 🌊 🌍 🌋 ⛰️ 🐲 🐉 🦕 🦖 🐋 🐊 🐅 🐆 🦏 🦛 🐂 🐃 🐄 🐎 🐖 🐏 🦙 🦘 🦥 🦦 🦨 🦡 🐁 🐀 🐇 🐿️ 🦔 🦇 🦃 🐓 🐣 🐤 🐥 🦩 🦚 🦭 🦐 🦞 🐚 🕷️ 🕸️ 🦂 🦟 🦗 🦠 🐜 🐩 🦮 🌾 💐 🥀 🌱 🌰 🍃 ☘️ 🌑 🌒 🌓 🌔 🌕 🌖 🌗 🌘 🌚 🌛 🌜 ☄️ 🪐 🌠 🌌 🌬️ 🌫️ 🌩️ 🌨️ ☃️ 🌦️ 🌥️ 🌤️ ☔ 🌡️ 🌀 🌁 🌄 🌅 🌆 🌇 🌎 🌏 🌐 🏔️ 🗻 🏜️ 🏞️'],
+['🍕', '🍎 🍏 🍊 🍋 🍌 🍉 🍇 🍓 🍒 🍑 🍍 🥭 🍐 🥝 🥑 🍅 🍆 🥔 🥕 🌽 🌶️ 🥒 🥦 🧄 🧅 🍞 🥐 🥖 🥨 🧀 🥞 🧇 🍳 🥓 🥩 🍗 🍖 🍔 🍟 🍕 🌭 🥪 🌮 🌯 🥙 🥗 🍝 🍜 🍚 🍿 🍦 🍨 🍩 🍪 🎂 🍰 🧁 🥧 🍫 🍬 🍭 🍮 🍯 ☕ 🍵 🧋 🥤 🧃 🥛 🍼 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🍾 🍈 🥥 🍠 🥜 🥬 🍘 🍙 🍛 🍲 🥘 🍱 🍣 🍤 🍥 🥮 🍢 🍡 🥟 🥠 🥡 🍴 🥄 🔪 🥢 🍽️ 🧂 🥫 🧈 🥯 🥚 🥣 🧆'],
+['⚽', '⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🎱 🏓 🏒 🏏 ⛳ 🏹 🎣 🥊 🥋 🎿 🛹 ♟️ 🧩 🎮 🎲 🎯 🎳 🎰 🎭 🎪 🎨 🎬 📸 🎵 🎶 🎼 🎤 🎧 🎸 🎹 🥁 🎷 🎺 🎻 🎁 🎈 🎀 🎃 🎄 🎆 🎇 🏆 🥇 🥈 🥉 🏅 🏸 🥍 🥅 🛷 🥌 🥏 🎴 🀄 🃏 🎟️ 🎫 🎗️ 🎖️ 🎍 🎎 🎏 🎐 🎑 🎋 🎠 🎡 🎢 🎞️ 📽️ 🤿 🎙️ 🎚️ 🎛️'],
+['💻', '💻 🖥️ ⌨️ 🖱️ 💾 💿 🖨️ 📱 📲 ☎️ 📞 📟 📠 🔋 🔌 💡 🔦 🕯️ 📷 📹 🎥 📺 📻 ⏰ ⌚ ⌛ ⏳ 📡 🔍 🔎 🔭 🔬 💊 💉 🩹 📚 📖 📝 ✏️ 📎 📌 ✂️ 📋 📁 📂 📅 📊 📈 📉 📦 ✉️ 📧 📬 🗑️ 🔑 🔒 🔓 🔨 🔧 ⚙️ 🧲 💰 💳 💎 🛒 🧴 🧼 🧻 🚿 🛏️ 🛋️ 🚪 👓 🕶️ 🧢 👑 💍 👕 👖 👗 👟 👜 🎒 🧳 ☂️ 🧯 🧰 🔩 ⛏️ ⚒️ 🛠️ 🗡️ ⚔️ 🛡️ 🧪 🧫 🧬 🩺 🧹 🧺 🧽 🛎️ 🔖 🏷️ 📒 📓 📔 📕 📗 📘 📙 📰 🗞️ 📄 📃 📜 📑 🗂️ 🗃️ 🗄️ 📇 📏 📐 🖊️ 🖋️ 🖌️ 🖍️ ✒️ 🔐 🔏 🗝️ 📤 📥 📪 📮 🗳️ 💴 💵 💶 💷 💸 🧾 ⚖️ 🔗 ⛓️ 🧷 📍 🧮 🔮 👚 👘 🧥 🥼 🦺 👔 👙 🩳 👒 🎩 🎓 ⛑️ 👠 👡 👢 🥾 🥿 🧦 🧤 🧣 👝 👛 💄 🥽 🧸 🖼️'],
+['🚗', '🚗 🚕 🚌 🚎 🏎️ 🚓 🚑 🚒 🚚 🚜 🏍️ 🚲 🛴 🚂 🚆 🚇 🚁 ✈️ 🛫 🛬 🚀 🛸 ⛵ 🚢 ⚓ ⛽ 🚦 🚧 🗺️ 🗽 🗼 🏰 🏠 🏡 🏢 🏥 🏫 🏪 ⛪ 🕌 🕍 🏖️ 🏝️ 🏕️ ⛺ 🌃 🌉 🚙 🚐 🛻 🚛 🚍 🚘 🚖 🚔 🚨 🚃 🚋 🚞 🚝 🚄 🚅 🚈 🚉 🚊 🚟 🚠 🚡 🛰️ 🛶 🚤 🛥️ ⛴️ 🛳️ 🚥 🛑 🛣️ 🛤️ 🛢️ 🚏 🏙️ 🏛️ 🏗️ 🏭 🏬 🏣 🏤 🏦 🏨 🏩 🏯 🏟️ ⛲ ⛩️ 🕋 ⛱️ 🧭 🗿'],
+['🔣', '♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ ⛎ 🔃 🔂 🔄 ⏫ ⏬ ⏭️ ⏮️ ⏯️ 🔼 🔽 ◀️ ↔️ ↕️ ↗️ ↘️ ↙️ ↖️ ⤴️ ⤵️ 🔙 🔚 🔛 🔜 🔰 🔱 ⚜️ 🔅 🔆 📶 📳 📴 🆘 🆔 🆖 🆎 🅰️ 🅱️ 🅾️ 🅿️ 🔠 🔡 🔤 🔢 🔣 🔟 ℹ️ Ⓜ️ 🚻 🚹 🚺 🚼 🚾 ♿ 🚭 🚮 🚰 🚱 🚳 🚯 🚷 🔞 📵 ☢️ ☣️ ☮️ ☯️ ♾️ 💲 💱 〽️ ➰ ➿ 〰️ ✴️ ✳️ ❇️ ☑️ 🔘 🔲 🔳 ◼️ ◻️ ◾ ◽ ▪️ ▫️ 🔸 🔹 🔺 🔻 💠'],
+['🏁', '🇹🇷 🇦🇿 🇩🇪 🇬🇧 🇺🇸 🇫🇷 🇮🇹 🇪🇸 🇳🇱 🇷🇺 🇺🇦 🇯🇵 🇰🇷 🇨🇳 🇮🇳 🇧🇷 🇦🇷 🇲🇽 🇨🇦 🇦🇺 🇸🇦 🇦🇪 🇪🇬 🇬🇷 🇨🇾 🇮🇷 🇮🇶 🇵🇰 🇸🇪 🇳🇴 🇩🇰 🇫🇮 🇵🇱 🇦🇹 🇨🇭 🇧🇪 🇵🇹 🇮🇪 🇧🇬 🇷🇴 🇭🇺 🇨🇿 🇷🇸 🇧🇦 🇦🇱 🇬🇪 🇰🇿 🇺🇿 🇮🇱 🇵🇸 🇸🇾 🇱🇧 🇯🇴 🇲🇦 🇩🇿 🇹🇳 🇱🇾 🇪🇺 🇺🇳 🏁 🚩 🎌 🏴 🏳️ 🏳️‍🌈']
+];
+let hw = false, emoji = false, epBuilt = false;
+const stick = () => { stickToBottom = true; [0, 80, 250].forEach((ms) => setTimeout(() => { chatArea.scrollTop = chatArea.scrollHeight; }, ms)); };
+function epCat(i) {
+const g = document.getElementById('ep-grid');
+g.textContent = ''; g.scrollTop = 0;
+document.querySelectorAll('.ep-c').forEach((c, k) => c.classList.toggle('on', k === i));
+EM[i][1].split(' ').forEach((e) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ep-e'; b.tabIndex = -1; b.dataset.e = e; b.textContent = e; g.appendChild(b); });
+setTimeout(epPrune, 0);
+}
+function epPrune() {
+const B = window.__feBad; if (!B) return;
+document.querySelectorAll('#ep-grid .ep-e').forEach((b) => { const f = b.querySelector('.fe'); if (f && B[f.dataset.c]) b.remove(); });
+}
+window.__feDone = epPrune;
+function setPanel(on) {
+if (!panel || on === panel.classList.contains('show')) return;
+if (on && !epBuilt) {
+epBuilt = true;
+const c = document.getElementById('ep-cats');
+EM.forEach((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ep-c'; b.tabIndex = -1; b.dataset.i = i; b.textContent = m[0]; c.appendChild(b); });
+epCat(0);
+}
+panel.classList.toggle('show', on);
+stick();
+}
+if (panel) {
+['pointerdown', 'mousedown'].forEach((ev) => panel.addEventListener(ev, (e) => { e.preventDefault(); }));
+panel.addEventListener('click', (e) => {
+const b = e.target.closest && e.target.closest('.ep-e, .ep-c');
+if (!b) return;
+if (b.dataset.i != null) { epCat(+b.dataset.i); return; }
+const t = document.activeElement === nickInput ? nickInput : messageInput;
+if (t.disabled || t.readOnly) return;
+if (document.activeElement !== t) { try { t.focus({ preventScroll: true }); } catch (er) {} }
+t.setRangeText(b.dataset.e, t.selectionStart, t.selectionEnd, 'end');
+t.dispatchEvent(new Event('input', { bubbles: true }));
+});
+}
 try { hw = localStorage.getItem(LS) === '1'; } catch (e) {}
 const nat = () => { try { return (window.VNApp && typeof window.VNApp.hasHardKeyboard === 'function') ? window.VNApp : null; } catch (e) { return null; } };
 const nb = () => { try { return (window.VNApp && typeof window.VNApp.setKeyboardBlocked === 'function') ? window.VNApp : null; } catch (e) { return null; } };
 let lastBlk = null;
 function syncBlock() {
 const n = nb(); if (!n) return;
-const b = active() && !emoji;
+const b = active();
 if (b === lastBlk) return;
 lastBlk = b;
 try { n.setKeyboardBlocked(b); } catch (e) {}
@@ -9656,7 +9719,7 @@ const wide = () => !isMobileLayout();
 const active = () => hw && wide();
 function applyField(el) {
 if (!el || !el.matches || !el.matches(FIELD_SEL)) return;
-const none = !nb() && active() && !emoji;
+const none = active();
 if (none) {
 if (!el.hasAttribute('data-hwim')) el.setAttribute('data-hwim', el.hasAttribute('inputmode') ? el.getAttribute('inputmode') : '');
 if (el.getAttribute('inputmode') !== 'none') el.setAttribute('inputmode', 'none');
@@ -9670,6 +9733,7 @@ function applyAll() { syncBlock(); document.querySelectorAll(FIELD_SEL).forEach(
 function updBtn() {
 document.body.classList.toggle('hw-kb', active());
 try { fitNick(); } catch (e) {}
+setPanel(emoji && active());
 if (btn) { btn.classList.toggle('on', emoji); btn.setAttribute('aria-pressed', emoji ? 'true' : 'false'); }
 }
 /* odak aynı kutuda kalır, sadece ekran klavyesi durumu yenilenir */
@@ -9689,52 +9753,11 @@ hw = v;
 if (ch) { try { localStorage.setItem(LS, hw ? '1' : '0'); } catch (e) {} }
 if (!hw) emoji = false;
 applyAll(); updBtn();
-if (ch && !nb()) reIme();
+if (ch && (!hw || !nb())) reIme();
 }
-function toggleEmoji() {
-if (!active()) return;
-const ae = document.activeElement;
-const t = (ae === nickInput) ? nickInput : messageInput;
-if (t === messageInput && messageInput.disabled) return;
-emoji = !emoji;
-if (emoji) { hBefore = window.innerHeight; shrunk = false; }
-applyAll(); updBtn();
-const n = nat();
-if (emoji) {
-/* gerçek dokunuş taklidi: APK, kutuya sanki parmakla dokunulmuş gibi bir dokunuş yollar; Android klavyeyi tam o yoldan açar */
-let a = 0, b = 0;
-try { a = t.selectionStart; b = t.selectionEnd; } catch (e) {}
-const dpr = window.devicePixelRatio || 1;
-const viaTap = () => {
-if (!emoji) return false;
-try {
-if (!(n && typeof n.tap === 'function')) return false;
-const r = t.getBoundingClientRect();
-n.tap((r.right - 6) * dpr, (r.top + Math.min(r.height / 2, 22)) * dpr);
-return true;
-} catch (e) { return false; }
-};
-setTimeout(() => {
-if (!emoji) return;
-if (!viaTap()) {
-reIme(t);
-setTimeout(() => {
-if (!emoji) return;
-try { if (navigator.virtualKeyboard && navigator.virtualKeyboard.show) navigator.virtualKeyboard.show(); } catch (e) {}
-try { if (n && typeof n.showKeyboard === 'function') n.showKeyboard(); } catch (e) {}
-}, 110);
-} else {
-setTimeout(() => { try { if (document.activeElement === t) t.setSelectionRange(a, b); } catch (e) {} }, 260);
-}
-}, 60);
-} else {
-try { if (navigator.virtualKeyboard && navigator.virtualKeyboard.hide) navigator.virtualKeyboard.hide(); } catch (e) {}
-try { if (n && typeof n.hideKeyboard === 'function') n.hideKeyboard(); } catch (e) {}
-if (!nb()) reIme(t);
-}
-}
+function toggleEmoji() { if (!active()) return; emoji = !emoji; updBtn(); }
 if (btn) {
-btn.addEventListener('mousedown', (e) => { e.preventDefault(); });
+['pointerdown', 'mousedown'].forEach((ev) => btn.addEventListener(ev, (e) => { e.preventDefault(); }));
 btn.addEventListener('click', (e) => { e.preventDefault(); toggleEmoji(); });
 }
 /* odağı alan her kutuya (sonradan oluşanlar dahil) kuralı uygula */
@@ -9747,13 +9770,6 @@ document.addEventListener('keydown', (e) => {
 if (nat() || !e.isTrusted || e.isComposing || e.keyCode === 229) return;
 if (e.code && e.code !== 'Unidentified' && !hw) setHw(true);
 }, true);
-/* ekran klavyesi sistem tarafından (geri tuşu vb.) kapatılırsa emoji tuşu da kapalı konuma dönsün */
-window.addEventListener('resize', () => {
-if (!emoji) return;
-const h = window.innerHeight;
-if (h < hBefore - 140) shrunk = true;
-else if (shrunk && h >= hBefore - 40) { emoji = false; shrunk = false; applyAll(); updBtn(); }
-});
 const onLayout = () => { if (!wide()) emoji = false; applyAll(); updBtn(); };
 if (mqMobile.addEventListener) mqMobile.addEventListener('change', onLayout); else if (mqMobile.addListener) mqMobile.addListener(onLayout);
 window.addEventListener('focus', syncNative);
@@ -12278,7 +12294,7 @@ try { sheetEl.sheet.insertRule('body.desk .msg-body.big-emoji .fe[data-c="' + co
 state[code] = 2;
 } catch (e) { state[code] = 3; }
 };
-im.onerror = function () { state[code] = 3; };
+im.onerror = function () { state[code] = 3; bad(code); };
 im.src = u;
 }
 var PICK = {};
@@ -12288,19 +12304,20 @@ if (PICK[code] === v) return;
 PICK[code] = v;
 try { localStorage.setItem('fe-pick-v2', JSON.stringify(PICK)); } catch (e) {}
 }
+function bad(code) { (window.__feBad = window.__feBad || {})[code] = 1; try { window.__feDone && window.__feDone(); } catch (e) {} }
 function ensure(code) {
 if (state[code]) return;
 state[code] = 1;
 var urls = urlsFor(code.split('-')), def = urls[0], pk = PICK[code];
 if (typeof pk === 'string' && pk.indexOf('0:') === 0) {
-if (Date.now() - (+pk.slice(2) || 0) < 14 * 864e5) { state[code] = 3; return; }
+if (Date.now() - (+pk.slice(2) || 0) < 14 * 864e5) { state[code] = 3; bad(code); return; }
 } else if (typeof pk === 'string') {
 var k = urls.indexOf(pk);
 if (k > 0) { urls.splice(k, 1); urls.unshift(pk); }
 }
 var allHttp = true;
 (function next(i) {
-if (i >= urls.length) { state[code] = 3; if (allHttp) savePick(code, '0:' + Date.now()); return; }
+if (i >= urls.length) { state[code] = 3; if (allHttp) { savePick(code, '0:' + Date.now()); bad(code); } return; }
 var u = urls[i];
 fetchBlob(u).then(function (b) { if (u !== def) savePick(code, u); ready(code, b, u); }, function (err) {
 if (!(err && err.message === 'http')) allHttp = false;
