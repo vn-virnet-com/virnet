@@ -378,7 +378,8 @@ overflow: hidden; white-space: pre; resize: none; margin: 0; display: block;
 .ep-e { height: 40px; padding: 0; border: 0; border-radius: 12px; background: transparent; font-size: 25px; cursor: pointer; }
 .ep-e:hover { background: var(--c-22); }
 :is(.ep-e, .ep-c) .fe { display: block; width: 1.2em; height: 1.2em; line-height: 1.2em; margin: auto; }
-#nick-input { padding-left: 2px; }
+#nick-input { padding-left: 6px; text-align: left; }
+#nick-input.nick-cut, #nick-input.nick-full { padding-left: 2px; }
 #ep-qrow { display: flex; align-items: center; width: 100%; height: 28px; margin: 0 0 6px; }
 #ep-x { display: none; flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--c-88); align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 #ep-x svg { width: 16px; height: 16px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
@@ -5751,12 +5752,12 @@ try {
 const cs = getComputedStyle(nickInput);
 nickCtx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
 const focused = document.activeElement === nickInput;
-const padL = parseFloat(cs.paddingLeft) || 12;
 const v = nickInput.value;
 const long = v.length > NICK_SHOW_MAX;
 const cut = !focused && long;
 nickInput.classList.toggle('nick-cut', cut);
 nickInput.classList.toggle('nick-full', focused && long);
+const padL = parseFloat(getComputedStyle(nickInput).paddingLeft) || 6;
 if (cut) nickInput.scrollLeft = 0;
 if (cut) {
 const w6 = nickCtx.measureText(v.slice(0, NICK_SHOW_MAX - 1)).width;
@@ -5766,7 +5767,8 @@ return;
 }
 const w = nickCtx.measureText(v || nickInput.placeholder || '').width;
 const max = focused ? (isMobileLayout() ? 170 : 260) : 140;
-nickInput.style.width = Math.min(max, Math.max(padL + 22, Math.ceil(w) + padL + 4)) + 'px';
+nickInput.style.width = Math.min(max, Math.max(padL + 18, Math.ceil(w) + padL + 2)) + 'px';
+if (nickInput.scrollWidth <= nickInput.clientWidth + 1) nickInput.scrollLeft = 0;
 } catch (e) {}
 }
 ['input', 'focus', 'blur'].forEach((ev) => nickInput.addEventListener(ev, fitNick));
