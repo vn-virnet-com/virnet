@@ -359,14 +359,15 @@ color: var(--c-88); padding: calc((var(--cmp-h) - 22px) / 2) 0 calc((var(--cmp-h
 overflow: hidden; white-space: pre; resize: none; margin: 0; display: block;
 }
 /* emoji tuşu: sadece geniş (masaüstü) düzende ve fiziksel klavye algılandığında görünür */
-#emoji-btn { display: flex; flex: 0 0 auto; box-sizing: border-box; width: 30px; height: var(--cmp-h); margin: 0 0 0 4px; padding: 0; border: 0; background: transparent; color: var(--c-88); align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: color .12s ease; }
+#emoji-btn { display: flex; flex: 0 0 auto; box-sizing: border-box; width: 34px; height: var(--cmp-h); margin: 0 -4px 0 3px; padding: 0; border: 0; background: transparent; color: var(--c-88); align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: color .12s ease; }
 #emoji-btn { --em-dy: 3px; }
-#emoji-btn svg { width: 22px; height: 22px; display: block; transform: translateY(var(--em-dy)); pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#emoji-btn svg { width: 27px; height: 27px; display: block; transform: translateY(var(--em-dy)); pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 #emoji-btn svg circle[r=".6"] { fill: currentColor; }
 #emoji-btn .em-x { display: none; }
 #emoji-btn.on svg:not(.em-x) { display: none; }
 #emoji-btn.on .em-x { display: block; }
 #emoji-btn.on { color: var(--accent); }
+@media (max-width: 768px) { #emoji-btn { --em-dy: 0px; width: 30px; margin: 0 -2px 0 2px; } #emoji-btn svg { width: 22px; height: 22px; } }
 #input-area { flex-wrap: wrap; row-gap: 8px; }
 #emoji-panel { display: none; width: 100%; box-sizing: border-box; padding: 6px; background: var(--c-111); border: 1px solid var(--c-33); border-radius: 26px; flex-direction: column; }
 #emoji-panel.show { display: flex; }
@@ -378,7 +379,12 @@ overflow: hidden; white-space: pre; resize: none; margin: 0; display: block;
 .ep-e:hover { background: var(--c-22); }
 :is(.ep-e, .ep-c) .fe { display: block; width: 1.2em; height: 1.2em; line-height: 1.2em; margin: auto; }
 #nick-input { padding-left: 2px; }
-#ep-q { box-sizing: border-box; width: 100%; height: 28px; margin: 0 0 6px; padding: 0 12px; border: 0; border-radius: 14px; background: var(--c-22); color: var(--c-fff); font-size: 14px; font-family: inherit; outline: none; appearance: none; -webkit-appearance: none; }
+#ep-qrow { display: flex; align-items: center; width: 100%; height: 28px; margin: 0 0 6px; }
+#ep-x { display: none; flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--c-88); align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#ep-x svg { width: 16px; height: 16px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+#emoji-panel.ep-s #ep-x { display: flex; }
+#emoji-panel.ep-s #ep-cats { display: none; }
+#ep-q { box-sizing: border-box; flex: 1; min-width: 0; width: auto; height: 28px; margin: 0; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--c-fff); font-size: 14px; font-family: inherit; outline: none; appearance: none; -webkit-appearance: none; }
 #ep-q::placeholder { color: var(--c-88); }
 #nick-input.nick-cut { text-align: left; }
 #message-input { transition: none; scrollbar-width: none; }
@@ -2137,7 +2143,7 @@ else { root.classList.add('pin-locked'); }
       </div>
     </div></div></div>
   </div>
-  <div id="emoji-panel"><input id="ep-q" type="text" placeholder="Ara" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-lpignore="true"><div id="ep-cats"></div><div id="ep-grid"></div></div>
+  <div id="emoji-panel"><div id="ep-qrow"><button type="button" id="ep-x" tabindex="-1" aria-label="Aramayı kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input id="ep-q" type="text" placeholder="Ara" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-lpignore="true"></div><div id="ep-cats"></div><div id="ep-grid"></div></div>
 </div>
 </div>
 <div id="pane-notes" class="pane">
@@ -9724,16 +9730,19 @@ const B = window.__feBad; if (!B) return;
 document.querySelectorAll('#ep-grid .ep-e').forEach((b) => { const f = b.querySelector('.fe'); if (f && B[f.dataset.c]) b.remove(); });
 }
 window.__feDone = epPrune;
-epQ.addEventListener('input', epSearch);
+function epSt() { if (panel) panel.classList.toggle('ep-s', searching || !!epQ.value); }
+epQ.addEventListener('input', () => { epSt(); epSearch(); });
+const epX = document.getElementById('ep-x');
+if (epX) epX.addEventListener('click', (e) => { e.preventDefault(); epQ.value = ''; searching = false; try { epQ.blur(); } catch (er) {} epSt(); applyAll(); epCat(epCur); });
 epQ.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); epQ.blur(); } });
 epQ.addEventListener('focus', () => {
-searching = true; applyAll();
+searching = true; epSt(); applyAll();
 if (active()) return;
 const n = nat();
 try { if (n && typeof n.showKeyboard === 'function') n.showKeyboard(); } catch (e) {}
 try { if (navigator.virtualKeyboard && navigator.virtualKeyboard.show) navigator.virtualKeyboard.show(); } catch (e) {}
 });
-epQ.addEventListener('blur', () => { searching = false; applyAll(); });
+epQ.addEventListener('blur', () => { searching = false; epSt(); applyAll(); });
 function setPanel(on) {
 if (!panel || on === panel.classList.contains('show')) return;
 if (on && !epBuilt) {
@@ -9753,9 +9762,10 @@ if (!b) return;
 if (b.dataset.i != null) { epQ.value = ''; epCat(+b.dataset.i); return; }
 const t = document.activeElement === nickInput ? nickInput : messageInput;
 if (t.disabled || t.readOnly) return;
-if (document.activeElement !== t) { try { t.focus({ preventScroll: true }); } catch (er) {} }
-const L = t.value.length, ac = active();
-t.setRangeText(b.dataset.e, ac ? t.selectionStart : L, ac ? t.selectionEnd : L, 'end');
+let ss = t.value.length, se = ss;
+try { if (t.selectionStart != null) { ss = t.selectionStart; se = t.selectionEnd; } } catch (er) {}
+if (document.activeElement !== t) { try { t.focus({ preventScroll: true }); } catch (er) {} try { t.setSelectionRange(ss, se); } catch (er) {} }
+t.setRangeText(b.dataset.e, ss, se, 'end');
 t.dispatchEvent(new Event('input', { bubbles: true }));
 });
 }
