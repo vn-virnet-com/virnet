@@ -358,6 +358,15 @@ flex: 0 0 auto; box-sizing: border-box; width: 44px; min-width: 0; max-width: 60
 color: var(--c-88); padding: calc((var(--cmp-h) - 22px) / 2) 0 calc((var(--cmp-h) - 22px) / 2) 12px; font-size: 16px; line-height: 22px; font-family: inherit; outline: none; text-align: right; border-radius: 0;
 overflow: hidden; white-space: pre; resize: none; margin: 0; display: block;
 }
+/* emoji tuşu: sadece geniş (masaüstü) düzende ve fiziksel klavye algılandığında görünür */
+#emoji-btn { display: none; flex: 0 0 auto; box-sizing: border-box; width: 34px; height: var(--cmp-h); margin: 0 0 0 2px; padding: 0; border: 0; background: transparent; color: var(--c-88); align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: color .12s ease; }
+#emoji-btn svg { width: 22px; height: 22px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#emoji-btn svg circle[r=".6"] { fill: currentColor; }
+#emoji-btn .em-x { display: none; }
+#emoji-btn.on svg:not(.em-x) { display: none; }
+#emoji-btn.on .em-x { display: block; }
+#emoji-btn.on { color: var(--accent); }
+@media (min-width: 769px) { body.hw-kb #emoji-btn { display: flex; } body.hw-kb #nick-input { padding-left: 4px; } }
 #nick-input.nick-cut { text-align: left; }
 #message-input { transition: none; scrollbar-width: none; }
 #message-input::-webkit-scrollbar { display: none; }
@@ -2088,6 +2097,7 @@ else { root.classList.add('pin-locked'); }
     </div>
     <div id="top-row">
       <div id="msg-line">
+        <button type="button" id="emoji-btn" tabindex="-1" aria-label="Emoji klavyesi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.2c.9 1.5 2.4 2.3 4 2.3s3.1-.8 4-2.3"/><circle cx="9" cy="9.8" r=".6"/><circle cx="15" cy="9.8" r=".6"/></svg><svg class="em-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <textarea id="nick-input" rows="1" wrap="off" name="chat-label" placeholder="İsim" tabindex="1" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></textarea><span id="nick-dot" aria-hidden="true">·</span>
         <div id="msg-wrap"><textarea id="message-input" placeholder="Bağlanıyor..." tabindex="2"></textarea><div id="ph-overlay" aria-hidden="true"><span id="ph-text">Bağlanıyor...</span></div></div>
       </div>
@@ -9621,6 +9631,90 @@ close();
 window.addEventListener('resize', layout);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
 if (window.ResizeObserver) { try { new ResizeObserver(layout).observe(appEl); } catch (e) {} }
+})();
+(function initHwKeyboard() {
+/* Fiziksel klavye algılanınca ekran klavyesi hiç açılmaz (inputmode="none"); emoji tuşu ekran klavyesini aç/kapat yapar.
+   Fiziksel klavye yoksa her şey eskisi gibi çalışır. Sadece geniş (masaüstü) düzende devrede. */
+const LS = 'vn_hwkb';
+const FIELD_SEL = 'textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="range"]):not([type="color"]):not([type="submit"])';
+const btn = document.getElementById('emoji-btn');
+let hw = false, emoji = false, hBefore = 0, shrunk = false;
+try { hw = localStorage.getItem(LS) === '1'; } catch (e) {}
+const nat = () => { try { return (window.VNApp && typeof window.VNApp.hasHardKeyboard === 'function') ? window.VNApp : null; } catch (e) { return null; } };
+const wide = () => !isMobileLayout();
+const active = () => hw && wide();
+function applyField(el) {
+if (!el || !el.matches || !el.matches(FIELD_SEL)) return;
+const none = active() && !emoji;
+if (none) {
+if (!el.hasAttribute('data-hwim')) el.setAttribute('data-hwim', el.hasAttribute('inputmode') ? el.getAttribute('inputmode') : '');
+if (el.getAttribute('inputmode') !== 'none') el.setAttribute('inputmode', 'none');
+} else if (el.hasAttribute('data-hwim')) {
+const o = el.getAttribute('data-hwim');
+if (o === '') el.removeAttribute('inputmode'); else el.setAttribute('inputmode', o);
+el.removeAttribute('data-hwim');
+}
+}
+function applyAll() { document.querySelectorAll(FIELD_SEL).forEach(applyField); }
+function updBtn() {
+document.body.classList.toggle('hw-kb', active());
+if (btn) { btn.classList.toggle('on', emoji); btn.setAttribute('aria-pressed', emoji ? 'true' : 'false'); }
+}
+/* odak aynı kutuda kalır, sadece ekran klavyesi durumu yenilenir */
+function reIme(t) {
+const el = t || document.activeElement;
+if (!el || !el.matches || !el.matches(FIELD_SEL)) return;
+let a = 0, b = 0;
+try { a = el.selectionStart; b = el.selectionEnd; } catch (e) {}
+try { el.blur(); } catch (e) {}
+const f = () => { try { if (document.activeElement !== el && !el.disabled) { el.focus({ preventScroll: true }); if (a != null) el.setSelectionRange(a, b); } } catch (e) {} };
+f(); setTimeout(f, 60);
+}
+function setHw(v) {
+v = !!v;
+const ch = v !== hw;
+hw = v;
+if (ch) { try { localStorage.setItem(LS, hw ? '1' : '0'); } catch (e) {} }
+if (!hw) emoji = false;
+applyAll(); updBtn();
+if (ch) reIme();
+}
+function toggleEmoji() {
+if (!active()) return;
+const ae = document.activeElement;
+const t = (ae === nickInput) ? nickInput : messageInput;
+if (t === messageInput && messageInput.disabled) return;
+emoji = !emoji;
+if (emoji) { hBefore = window.innerHeight; shrunk = false; }
+applyAll(); updBtn();
+reIme(t);
+}
+if (btn) {
+btn.addEventListener('mousedown', (e) => { e.preventDefault(); });
+btn.addEventListener('click', (e) => { e.preventDefault(); toggleEmoji(); });
+}
+/* odağı alan her kutuya (sonradan oluşanlar dahil) kuralı uygula */
+document.addEventListener('focusin', (e) => { applyField(e.target); }, true);
+/* algılama 1: APK içinde yerel (native) kontrol — en güvenilir yol */
+function syncNative() { const n = nat(); if (!n) return false; let v = false; try { v = !!n.hasHardKeyboard(); } catch (e) {} setHw(v); return true; }
+window.__hwKbSync = syncNative;
+/* algılama 2: native yoksa, gerçek fiziksel tuş vuruşundan (code dolu, 229 değil) anla */
+document.addEventListener('keydown', (e) => {
+if (nat() || !e.isTrusted || e.isComposing || e.keyCode === 229) return;
+if (e.code && e.code !== 'Unidentified' && !hw) setHw(true);
+}, true);
+/* ekran klavyesi sistem tarafından (geri tuşu vb.) kapatılırsa emoji tuşu da kapalı konuma dönsün */
+window.addEventListener('resize', () => {
+if (!emoji) return;
+const h = window.innerHeight;
+if (h < hBefore - 140) shrunk = true;
+else if (shrunk && h >= hBefore - 40) { emoji = false; shrunk = false; applyAll(); updBtn(); }
+});
+const onLayout = () => { if (!wide()) emoji = false; applyAll(); updBtn(); };
+if (mqMobile.addEventListener) mqMobile.addEventListener('change', onLayout); else if (mqMobile.addListener) mqMobile.addListener(onLayout);
+window.addEventListener('focus', syncNative);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNative(); });
+if (!syncNative()) { applyAll(); updBtn(); }
 })();
 (function initKeepKeyboard() {
 let kbWanted = false, lastPtr = 0;
