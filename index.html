@@ -390,6 +390,7 @@ overflow: hidden; white-space: pre; resize: none; margin: 0; display: block;
 #ep-q { box-sizing: border-box; flex: 1; min-width: 0; width: auto; height: 28px; margin: 0; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--c-fff); font-size: 14px; font-family: inherit; outline: none; appearance: none; -webkit-appearance: none; }
 #ep-q::placeholder { color: var(--c-88); }
 #nick-input.nick-cut { text-align: left; }
+#nick-input.nick-cut, #nick-input.nick-full { margin-left: 3px; }
 #message-input { transition: none; scrollbar-width: none; }
 #message-input::-webkit-scrollbar { display: none; }
 #nick-input.nick-full { text-align: left; }
@@ -1978,8 +1979,8 @@ root.classList.toggle('pin-locked', v);
 lock.classList.toggle('show', v);
 if (v) {
 entered = ''; busy = false; lock.classList.remove('busy'); dotsBox.classList.remove('shake'); render();
-var a = document.activeElement;
-if (a && a !== document.body && a.blur) { try { a.blur(); } catch (e) {} }
+noKb();
+[60, 250, 700].forEach(function (ms) { setTimeout(function () { if (locked) noKb(); }, ms); });
 }
 }
 function unlock(live) {
@@ -2043,8 +2044,21 @@ e.preventDefault(); e.stopImmediatePropagation();
 window.addEventListener(t, function (e) { if (locked) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 });
 window.pinAsk = function (cb) { onOk = cb || null; setLocked(true); };
+/* PIN ekranındayken hiçbir yazı alanı odak alamaz; açık klavye varsa kapatılır */
+function noKb(el) {
+var a = el || document.activeElement;
+if (!a || a === document.body || a === document.documentElement || !a.blur) return;
+if (!(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+try { a.blur(); } catch (e) {}
+try { if (navigator.virtualKeyboard && navigator.virtualKeyboard.hide) navigator.virtualKeyboard.hide(); } catch (e) {}
+}
+document.addEventListener('focusin', function (e) { if (locked) noKb(e.target); }, true);
+document.addEventListener('focus', function (e) { if (locked) noKb(e.target); }, true);
+window.addEventListener('pageshow', function () { if (locked) noKb(); });
+document.addEventListener('visibilitychange', function () { if (locked) noKb(); });
 function enforce() {
 if (!locked) return;
+noKb();
 if (!root.classList.contains('pin-locked')) root.classList.add('pin-locked');
 if (!lock.classList.contains('show')) lock.classList.add('show');
 if (lock.inert) { try { lock.inert = false; } catch (e) {} }
