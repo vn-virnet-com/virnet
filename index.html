@@ -11804,6 +11804,9 @@ try {
 if (window.VNApp && typeof window.VNApp.setSecure === 'function') {
 window.VNApp.setSecure(sessionStorage.getItem('pinLive') !== '1');
 }
+if (window.VNApp && typeof window.VNApp.setLimited === 'function') {
+window.VNApp.setLimited(sessionStorage.getItem('pinOk') === '1' && sessionStorage.getItem('pinLive') !== '1');
+}
 } catch (e) {}
 }
 window.addEventListener('pin-level', guard);
