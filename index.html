@@ -371,10 +371,10 @@ overflow: hidden; white-space: pre; resize: none; margin: 0; display: block;
 #input-area { flex-wrap: wrap; row-gap: 8px; }
 #emoji-panel { display: none; width: 100%; box-sizing: border-box; padding: 6px; background: var(--c-111); border: 1px solid var(--c-33); border-radius: 26px; flex-direction: column; }
 #emoji-panel.show { display: flex; }
-#ep-cats { display: flex; gap: 2px; padding: 0 2px 6px; border-bottom: 1px solid var(--c-33); overflow-x: auto; scrollbar-width: none; }
-.ep-c { flex: 0 0 auto; width: 38px; height: 32px; padding: 0; border: 0; border-radius: 16px; background: transparent; font-size: 19px; cursor: pointer; }
+#ep-cats { display: flex; gap: 0; padding: 0 2px 6px; border-bottom: 1px solid var(--c-33); overflow: hidden; touch-action: none; }
+.ep-c { flex: 1 1 0; min-width: 0; width: auto; height: 32px; padding: 0; border: 0; border-radius: 16px; background: transparent; font-size: 19px; cursor: pointer; }
 .ep-c.on { background: var(--c-33); }
-#ep-grid { height: 132px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; padding: 6px 0 0; scrollbar-width: none; }
+#ep-grid { height: 152px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; padding: 6px 0 0; scrollbar-width: none; }
 .ep-e { height: 40px; padding: 0; border: 0; border-radius: 12px; background: transparent; font-size: 25px; cursor: pointer; }
 .ep-e:hover { background: var(--c-22); }
 :is(.ep-e, .ep-c) .fe { display: block; width: 1.2em; height: 1.2em; line-height: 1.2em; margin: auto; }
@@ -382,6 +382,9 @@ overflow: hidden; white-space: pre; resize: none; margin: 0; display: block;
 #ep-qrow { display: flex; align-items: center; width: 100%; height: 28px; margin: 0 0 6px; }
 #ep-x { display: none; flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--c-88); align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 #ep-x svg { width: 16px; height: 16px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+#ep-del { flex: 0 0 auto; width: 34px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--c-88); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#ep-del svg { width: 20px; height: 20px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#ep-del:active { color: var(--c-fff); }
 #emoji-panel.ep-s #ep-x { display: flex; }
 #emoji-panel.ep-s #ep-cats { display: none; }
 #ep-q { box-sizing: border-box; flex: 1; min-width: 0; width: auto; height: 28px; margin: 0; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--c-fff); font-size: 14px; font-family: inherit; outline: none; appearance: none; -webkit-appearance: none; }
@@ -2143,7 +2146,7 @@ else { root.classList.add('pin-locked'); }
       </div>
     </div></div></div>
   </div>
-  <div id="emoji-panel"><div id="ep-qrow"><button type="button" id="ep-x" tabindex="-1" aria-label="Aramayı kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input id="ep-q" type="text" placeholder="Ara" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-lpignore="true"></div><div id="ep-cats"></div><div id="ep-grid"></div></div>
+  <div id="emoji-panel"><div id="ep-qrow"><button type="button" id="ep-x" tabindex="-1" aria-label="Aramayı kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input id="ep-q" type="text" placeholder="Ara" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-lpignore="true"><button type="button" id="ep-del" tabindex="-1" aria-label="Sil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/></svg></button></div><div id="ep-cats"></div><div id="ep-grid"></div></div>
 </div>
 </div>
 <div id="pane-notes" class="pane">
@@ -7074,7 +7077,7 @@ st = null;
 if (!isMobileLayout() || e.touches.length !== 1) return;
 if (document.body.classList.contains('pf-det-open')) return;
 const tg = e.target;
-if (tg && tg.closest && tg.closest('#fab, #live-toggle, #notes-btn, #send-btn, #mic-btn, input, textarea, #cancel-reply-btn')) return;
+if (tg && tg.closest && tg.closest('#fab, #live-toggle, #notes-btn, #send-btn, #mic-btn, input, textarea, #cancel-reply-btn, #emoji-panel')) return;
 if (tg && tg.closest && tg.closest('#input-area') && document.body.classList.contains('lv-admin')) return;
 { const tp = tg && tg.closest && tg.closest('#tool-pad'); if (tp && tp.scrollWidth > tp.clientWidth + 1) return; }
 if (bellPop.classList.contains('composing')) return;
@@ -9672,8 +9675,7 @@ const EM = [
 ['⚽', '⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🎱 🏓 🏒 🏏 ⛳ 🏹 🎣 🥊 🥋 🎿 🛹 ♟️ 🧩 🎮 🎲 🎯 🎳 🎰 🎭 🎪 🎨 🎬 📸 🎵 🎶 🎼 🎤 🎧 🎸 🎹 🥁 🎷 🎺 🎻 🎁 🎈 🎀 🎃 🎄 🎆 🎇 🏆 🥇 🥈 🥉 🏅 🏸 🥍 🥅 🛷 🥌 🥏 🎴 🀄 🃏 🎟️ 🎫 🎗️ 🎖️ 🎍 🎎 🎏 🎐 🎑 🎋 🎠 🎡 🎢 🎞️ 📽️ 🤿 🎙️ 🎚️ 🎛️'],
 ['💻', '💻 🖥️ ⌨️ 🖱️ 💾 💿 🖨️ 📱 📲 ☎️ 📞 📟 📠 🔋 🔌 💡 🔦 🕯️ 📷 📹 🎥 📺 📻 ⏰ ⌚ ⌛ ⏳ 📡 🔍 🔎 🔭 🔬 💊 💉 🩹 📚 📖 📝 ✏️ 📎 📌 ✂️ 📋 📁 📂 📅 📊 📈 📉 📦 ✉️ 📧 📬 🗑️ 🔑 🔒 🔓 🔨 🔧 ⚙️ 🧲 💰 💳 💎 🛒 🧴 🧼 🧻 🚿 🛏️ 🛋️ 🚪 👓 🕶️ 🧢 👑 💍 👕 👖 👗 👟 👜 🎒 🧳 ☂️ 🧯 🧰 🔩 ⛏️ ⚒️ 🛠️ 🗡️ ⚔️ 🛡️ 🧪 🧫 🧬 🩺 🧹 🧺 🧽 🛎️ 🔖 🏷️ 📒 📓 📔 📕 📗 📘 📙 📰 🗞️ 📄 📃 📜 📑 🗂️ 🗃️ 🗄️ 📇 📏 📐 🖊️ 🖋️ 🖌️ 🖍️ ✒️ 🔐 🔏 🗝️ 📤 📥 📪 📮 🗳️ 💴 💵 💶 💷 💸 🧾 ⚖️ 🔗 ⛓️ 🧷 📍 🧮 🔮 👚 👘 🧥 🥼 🦺 👔 👙 🩳 👒 🎩 🎓 ⛑️ 👠 👡 👢 🥾 🥿 🧦 🧤 🧣 👝 👛 💄 🥽 🧸 🖼️'],
 ['🚗', '🚗 🚕 🚌 🚎 🏎️ 🚓 🚑 🚒 🚚 🚜 🏍️ 🚲 🛴 🚂 🚆 🚇 🚁 ✈️ 🛫 🛬 🚀 🛸 ⛵ 🚢 ⚓ ⛽ 🚦 🚧 🗺️ 🗽 🗼 🏰 🏠 🏡 🏢 🏥 🏫 🏪 ⛪ 🕌 🕍 🏖️ 🏝️ 🏕️ ⛺ 🌃 🌉 🚙 🚐 🛻 🚛 🚍 🚘 🚖 🚔 🚨 🚃 🚋 🚞 🚝 🚄 🚅 🚈 🚉 🚊 🚟 🚠 🚡 🛰️ 🛶 🚤 🛥️ ⛴️ 🛳️ 🚥 🛑 🛣️ 🛤️ 🛢️ 🚏 🏙️ 🏛️ 🏗️ 🏭 🏬 🏣 🏤 🏦 🏨 🏩 🏯 🏟️ ⛲ ⛩️ 🕋 ⛱️ 🧭 🗿'],
-['🔣', '♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ ⛎ 🔃 🔂 🔄 ⏫ ⏬ ⏭️ ⏮️ ⏯️ 🔼 🔽 ◀️ ↔️ ↕️ ↗️ ↘️ ↙️ ↖️ ⤴️ ⤵️ 🔙 🔚 🔛 🔜 🔰 🔱 ⚜️ 🔅 🔆 📶 📳 📴 🆘 🆔 🆖 🆎 🅰️ 🅱️ 🅾️ 🅿️ 🔠 🔡 🔤 🔢 🔣 🔟 ℹ️ Ⓜ️ 🚻 🚹 🚺 🚼 🚾 ♿ 🚭 🚮 🚰 🚱 🚳 🚯 🚷 🔞 📵 ☢️ ☣️ ☮️ ☯️ ♾️ 💲 💱 〽️ ➰ ➿ 〰️ ✴️ ✳️ ❇️ ☑️ 🔘 🔲 🔳 ◼️ ◻️ ◾ ◽ ▪️ ▫️ 🔸 🔹 🔺 🔻 💠'],
-['🏁', '🇹🇷 🇦🇿 🇩🇪 🇬🇧 🇺🇸 🇫🇷 🇮🇹 🇪🇸 🇳🇱 🇷🇺 🇺🇦 🇯🇵 🇰🇷 🇨🇳 🇮🇳 🇧🇷 🇦🇷 🇲🇽 🇨🇦 🇦🇺 🇸🇦 🇦🇪 🇪🇬 🇬🇷 🇨🇾 🇮🇷 🇮🇶 🇵🇰 🇸🇪 🇳🇴 🇩🇰 🇫🇮 🇵🇱 🇦🇹 🇨🇭 🇧🇪 🇵🇹 🇮🇪 🇧🇬 🇷🇴 🇭🇺 🇨🇿 🇷🇸 🇧🇦 🇦🇱 🇬🇪 🇰🇿 🇺🇿 🇮🇱 🇵🇸 🇸🇾 🇱🇧 🇯🇴 🇲🇦 🇩🇿 🇹🇳 🇱🇾 🇪🇺 🇺🇳 🏁 🚩 🎌 🏴 🏳️ 🏳️‍🌈']
+['🔣', '🇹🇷 🇦🇿 🇩🇪 🇬🇧 🇺🇸 🇫🇷 🇮🇹 🇪🇸 🇳🇱 🇷🇺 🇺🇦 🇯🇵 🇰🇷 🇨🇳 🇮🇳 🇧🇷 🇦🇷 🇲🇽 🇨🇦 🇦🇺 🇸🇦 🇦🇪 🇪🇬 🇬🇷 🇨🇾 🇮🇷 🇮🇶 🇵🇰 🇸🇪 🇳🇴 🇩🇰 🇫🇮 🇵🇱 🇦🇹 🇨🇭 🇧🇪 🇵🇹 🇮🇪 🇧🇬 🇷🇴 🇭🇺 🇨🇿 🇷🇸 🇧🇦 🇦🇱 🇬🇪 🇰🇿 🇺🇿 🇮🇱 🇵🇸 🇸🇾 🇱🇧 🇯🇴 🇲🇦 🇩🇿 🇹🇳 🇱🇾 🇪🇺 🇺🇳 🏁 🚩 🎌 🏴 🏳️ 🏳️‍🌈 ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ ⛎ 🔃 🔂 🔄 ⏫ ⏬ ⏭️ ⏮️ ⏯️ 🔼 🔽 ◀️ ↔️ ↕️ ↗️ ↘️ ↙️ ↖️ ⤴️ ⤵️ 🔙 🔚 🔛 🔜 🔰 🔱 ⚜️ 🔅 🔆 📶 📳 📴 🆘 🆔 🆖 🆎 🅰️ 🅱️ 🅾️ 🅿️ 🔠 🔡 🔤 🔢 🔣 🔟 ℹ️ Ⓜ️ 🚻 🚹 🚺 🚼 🚾 ♿ 🚭 🚮 🚰 🚱 🚳 🚯 🚷 🔞 📵 ☢️ ☣️ ☮️ ☯️ ♾️ 💲 💱 〽️ ➰ ➿ 〰️ ✴️ ✳️ ❇️ ☑️ 🔘 🔲 🔳 ◼️ ◻️ ◾ ◽ ▪️ ▫️ 🔸 🔹 🔺 🔻 💠']
 ];
 let hw = false, emoji = false, epBuilt = false, searching = false, emT = null, epCur = 0, epIdx = null;
 const epQ = document.getElementById('ep-q');
@@ -9732,6 +9734,26 @@ document.querySelectorAll('#ep-grid .ep-e').forEach((b) => { const f = b.querySe
 window.__feDone = epPrune;
 function epSt() { if (panel) panel.classList.toggle('ep-s', searching || !!epQ.value); }
 epQ.addEventListener('input', () => { epSt(); epSearch(); });
+let epSeg = null;
+function epPrevLen(str) {
+if (!str) return 0;
+try { if (window.Intl && Intl.Segmenter) { epSeg = epSeg || new Intl.Segmenter(undefined, { granularity: 'grapheme' }); let l = 0; for (const g of epSeg.segment(str)) l = g.segment.length; return l || 1; } } catch (er) {}
+const c = str.charCodeAt(str.length - 1), p = str.charCodeAt(str.length - 2);
+return (c >= 0xDC00 && c <= 0xDFFF && p >= 0xD800 && p <= 0xDBFF) ? 2 : 1;
+}
+function epDelete() {
+const ae = document.activeElement;
+const t = ae === epQ ? epQ : (ae === nickInput ? nickInput : messageInput);
+if (!t || t.disabled || t.readOnly) return;
+let ss = t.value.length, se = ss;
+try { if (t.selectionStart != null) { ss = t.selectionStart; se = t.selectionEnd; } } catch (er) {}
+if (document.activeElement !== t) { try { t.focus({ preventScroll: true }); } catch (er) {} try { t.setSelectionRange(ss, se); } catch (er) {} }
+if (ss === se) { if (ss === 0) return; ss -= epPrevLen(t.value.slice(0, ss)); }
+t.setRangeText('', ss, se, 'end');
+t.dispatchEvent(new Event('input', { bubbles: true }));
+}
+const epDelBtn = document.getElementById('ep-del');
+if (epDelBtn) epDelBtn.addEventListener('click', (e) => { e.preventDefault(); epDelete(); });
 const epX = document.getElementById('ep-x');
 if (epX) epX.addEventListener('click', (e) => { e.preventDefault(); epQ.value = ''; searching = false; try { epQ.blur(); } catch (er) {} epSt(); applyAll(); epCat(epCur); });
 epQ.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); epQ.blur(); } });
@@ -10086,7 +10108,7 @@ let x0 = 0, y0 = 0, lx = 0, ly = 0, on = false;
 const recOn = () => line.classList.contains('rec-on');
 area.addEventListener('touchstart', (e) => {
 const t = e.touches[0];
-on = !!t && e.touches.length === 1 && document.body.classList.contains('lv-admin') && !recOn() && !(e.target.closest && e.target.closest('#rec-ext, #mic-wrap'));
+on = !!t && e.touches.length === 1 && document.body.classList.contains('lv-admin') && !recOn() && !(e.target.closest && e.target.closest('#rec-ext, #mic-wrap, #emoji-panel'));
 if (!on) return;
 x0 = lx = t.clientX; y0 = ly = t.clientY;
 }, { passive: true });
