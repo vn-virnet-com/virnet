@@ -9643,11 +9643,20 @@ const btn = document.getElementById('emoji-btn');
 let hw = false, emoji = false, hBefore = 0, shrunk = false;
 try { hw = localStorage.getItem(LS) === '1'; } catch (e) {}
 const nat = () => { try { return (window.VNApp && typeof window.VNApp.hasHardKeyboard === 'function') ? window.VNApp : null; } catch (e) { return null; } };
+const nb = () => { try { return (window.VNApp && typeof window.VNApp.setKeyboardBlocked === 'function') ? window.VNApp : null; } catch (e) { return null; } };
+let lastBlk = null;
+function syncBlock() {
+const n = nb(); if (!n) return;
+const b = active() && !emoji;
+if (b === lastBlk) return;
+lastBlk = b;
+try { n.setKeyboardBlocked(b); } catch (e) {}
+}
 const wide = () => !isMobileLayout();
 const active = () => hw && wide();
 function applyField(el) {
 if (!el || !el.matches || !el.matches(FIELD_SEL)) return;
-const none = active() && !emoji;
+const none = !nb() && active() && !emoji;
 if (none) {
 if (!el.hasAttribute('data-hwim')) el.setAttribute('data-hwim', el.hasAttribute('inputmode') ? el.getAttribute('inputmode') : '');
 if (el.getAttribute('inputmode') !== 'none') el.setAttribute('inputmode', 'none');
@@ -9657,7 +9666,7 @@ if (o === '') el.removeAttribute('inputmode'); else el.setAttribute('inputmode',
 el.removeAttribute('data-hwim');
 }
 }
-function applyAll() { document.querySelectorAll(FIELD_SEL).forEach(applyField); }
+function applyAll() { syncBlock(); document.querySelectorAll(FIELD_SEL).forEach(applyField); }
 function updBtn() {
 document.body.classList.toggle('hw-kb', active());
 try { fitNick(); } catch (e) {}
@@ -9680,7 +9689,7 @@ hw = v;
 if (ch) { try { localStorage.setItem(LS, hw ? '1' : '0'); } catch (e) {} }
 if (!hw) emoji = false;
 applyAll(); updBtn();
-if (ch) reIme();
+if (ch && !nb()) reIme();
 }
 function toggleEmoji() {
 if (!active()) return;
@@ -9721,7 +9730,7 @@ setTimeout(() => { try { if (document.activeElement === t) t.setSelectionRange(a
 } else {
 try { if (navigator.virtualKeyboard && navigator.virtualKeyboard.hide) navigator.virtualKeyboard.hide(); } catch (e) {}
 try { if (n && typeof n.hideKeyboard === 'function') n.hideKeyboard(); } catch (e) {}
-reIme(t);
+if (!nb()) reIme(t);
 }
 }
 if (btn) {
