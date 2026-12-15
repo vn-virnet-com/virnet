@@ -374,7 +374,7 @@ overflow: hidden; white-space: pre; resize: none; margin: 0; display: block;
 #ep-cats { display: flex; gap: 0; padding: 0 2px 6px; border-bottom: 1px solid var(--c-33); overflow: hidden; touch-action: none; }
 .ep-c { flex: 1 1 0; min-width: 0; width: auto; height: 32px; padding: 0; border: 0; border-radius: 16px; background: transparent; font-size: 19px; cursor: pointer; }
 .ep-c.on { background: var(--c-33); }
-#ep-grid { height: 152px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; padding: 6px 0 0; scrollbar-width: none; }
+#ep-grid { height: 152px; grid-auto-rows: 40px; align-content: start; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; padding: 6px 0 0; scrollbar-width: none; }
 .ep-e { height: 40px; padding: 0; border: 0; border-radius: 12px; background: transparent; font-size: 25px; cursor: pointer; }
 .ep-e:hover { background: var(--c-22); }
 :is(.ep-e, .ep-c) .fe { display: block; width: 1.2em; height: 1.2em; line-height: 1.2em; margin: auto; }
@@ -9852,13 +9852,27 @@ const n = nat(), t = emT;
 if (emoji) { if (ae === t && !nb()) reIme(t); return; }
 /* telefon/dokunmatik: panel kapanınca ekran klavyesi geri gelir */
 const reopen = () => {
-try { if (!t.disabled) { if (document.activeElement === t) t.blur(); t.focus({ preventScroll: true }); } } catch (e) {}
+let a = null, b = null;
+try { a = t.selectionStart; b = t.selectionEnd; } catch (e) {}
+try { if (!t.disabled) { if (document.activeElement === t) t.blur(); t.focus({ preventScroll: true }); if (a != null) t.setSelectionRange(a, b); } } catch (e) {}
 try { if (navigator.virtualKeyboard && navigator.virtualKeyboard.show) navigator.virtualKeyboard.show(); } catch (e) {}
 try { if (n && typeof n.showKeyboard === 'function') n.showKeyboard(); } catch (e) {}
 };
 reopen();
 setTimeout(() => { try { if (!emoji && !t.disabled && document.activeElement !== t) t.focus({ preventScroll: true }); } catch (e) {} }, 150);
 }
+/* mobil: emoji klavyesi açıkken yazma alanına dokunulursa emoji paneli kapanır, normal klavye geri gelir */
+const topRow = document.getElementById('top-row');
+if (topRow) topRow.addEventListener('click', (e) => {
+if (!emoji || active() || !isMobileLayout()) return;
+const tg = e.target;
+if (tg && tg.closest && tg.closest('button')) return;
+const isNick = !!(tg && tg.closest && tg.closest('#nick-input'));
+const t = isNick ? nickInput : messageInput;
+if (!t || t.disabled || t.readOnly) return;
+emT = t;
+toggleEmoji();
+});
 if (btn) {
 ['pointerdown', 'mousedown'].forEach((ev) => btn.addEventListener(ev, (e) => { e.preventDefault(); }));
 btn.addEventListener('click', (e) => { e.preventDefault(); toggleEmoji(); });
