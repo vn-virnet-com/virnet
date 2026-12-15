@@ -4728,6 +4728,11 @@ return null;
 function callParse(text) {
 return (typeof text === 'string' && text.indexOf(CALL_PREFIX) === 0) ? text.slice(CALL_PREFIX.length) : null;
 }
+function msgElAny(id) {
+let m = document.getElementById(id);
+if (!m && window.__dmFind) { try { m = window.__dmFind(id); } catch (e) { m = null; } }
+return m;
+}
 function callReadStates() {
 try { const o = JSON.parse(lsGet(CALL_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
 }
@@ -4764,7 +4769,7 @@ el._set('ringing');
 return el;
 }
 function callApplyState(id, st, live) {
-const m = document.getElementById(id);
+const m = msgElAny(id);
 if (!(m && m._callCard)) return;
 const prev = m._callCard._state;
 m._callCard._set(st);
@@ -5114,6 +5119,27 @@ function callUiSync(live) {
 try {
 const wr = document.getElementById('input-wrapper'), call = document.getElementById('tb-call');
 if (!wr || !call) return;
+/* DM'e geçince arama tuşu gizlenir ama arama sürer: animasyon oynatma, alt barı anında normale döndür;
+   cmd'ye dönünce yine animasyonsuz, anında arama haline getir */
+if (live && callUi.target === true) {
+if (document.body.classList.contains('dm-on')) {
+if (!callUi.silent) {
+callUi.silent = true;
+callUi.timers.forEach(clearTimeout); callUi.timers = [];
+wr.classList.add('call-nt'); wr.classList.remove('call-hide', 'call-wide');
+}
+return;
+}
+if (callUi.silent && call.offsetParent !== null) {
+callUi.silent = false;
+callUi.timers.forEach(clearTimeout); callUi.timers = [];
+wr.classList.add('call-nt', 'call-hide', 'call-wide'); call.classList.add('live');
+callUiGeom();
+void wr.offsetWidth;
+callUi.timers.push(setTimeout(() => { wr.classList.remove('call-nt'); }, 60));
+return;
+}
+}
 /* + açıkken arama tuşu gizli (display:none) olduğundan animasyon hiç başlamıyordu: önce + kapansın, sonra arama animasyonu oynasın */
 if (live && window.__plusClose && document.getElementById('tool-pad').classList.contains('tp-plus')) { window.__plusClose(() => callUiSync(true)); return; }
 const nm = call.querySelector('.cl-name');
@@ -5122,6 +5148,7 @@ const want = !!live && call.offsetParent !== null;
 if (callUi.target === want) { if (want && wr.classList.contains('call-wide')) callUiGeom(); return; }
 const firstRun = callUi.first; callUi.first = false;
 callUi.target = want;
+callUi.silent = false; wr.classList.remove('call-nt');
 callUi.timers.forEach(clearTimeout); callUi.timers = [];
 const T = (fn, ms) => callUi.timers.push(setTimeout(fn, ms));
 if (want) {
@@ -5376,7 +5403,7 @@ if (!name) return false;
 const o = dialReadNames();
 if (o[id] === name) return false;
 o[id] = name; dialWriteNames(o);
-const m = document.getElementById(id);
+const m = msgElAny(id);
 if (m && m._dialCard) { m._dialCard._name = name; m._dialCard._set(m._dialCard._state); }
 if (send && isConnected()) { try { conn.send({ type: 'dial-name', msgId: id, name: name }); } catch (e) {} }
 return true;
@@ -5386,11 +5413,11 @@ if (!d || typeof d.msgId !== 'string' || typeof d.name !== 'string') return;
 dialSetName(d.msgId.slice(0, 80), d.name, false);
 }
 function dialApply(id, st) {
-const m = document.getElementById(id);
+const m = msgElAny(id);
 if (m && m._dialCard) {
 m._dialCard._reason = dialReadReasons()[id] || null;
 m._dialCard._set(st);
-if (stickToBottom) setTimeout(() => { chatArea.scrollTop = chatArea.scrollHeight; }, 30);
+if (stickToBottom && m.isConnected) setTimeout(() => { chatArea.scrollTop = chatArea.scrollHeight; }, 30);
 }
 }
 function dialSchedule(id, st) {
@@ -5412,10 +5439,10 @@ if (dialValidReason(reason)) { rs[id] = reason; dialWriteReasons(rs); }
 reason = dialValidReason(rs[id]) ? rs[id] : null;
 } else { reason = null; }
 dialApply(id, st);
-if (st === 'started' && (send || live)) { try { const dm = document.getElementById(id); vcStart(id, dm && dm._dialCard ? dm._dialCard._name : ''); } catch (e) {} }
+if (st === 'started' && (send || live)) { try { const dm = msgElAny(id); vcStart(id, dm && dm._dialCard ? dm._dialCard._name : ''); } catch (e) {} }
 if (send && isConnected()) { try { const pk = { type: 'dial-state', msgId: id, state: st, vc: st === 'started' ? 1 : 0 }; if (reason) pk.reason = reason; { const dn = dialReadNames()[id]; if (dn) pk.name = dn; } conn.send(pk); } catch (e) {} }
 if (st.indexOf('call_') === 0) {
-const m = document.getElementById(id);
+const m = msgElAny(id);
 if (m && m.classList.contains('own-msg')) dialSchedule(id, st);
 }
 return true;
