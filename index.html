@@ -9692,12 +9692,34 @@ if (emoji) { hBefore = window.innerHeight; shrunk = false; }
 applyAll(); updBtn();
 const n = nat();
 if (emoji) {
+/* gerçek dokunuş taklidi: APK, kutuya sanki parmakla dokunulmuş gibi bir dokunuş yollar; Android klavyeyi tam o yoldan açar */
+let a = 0, b = 0;
+try { a = t.selectionStart; b = t.selectionEnd; } catch (e) {}
+const dpr = window.devicePixelRatio || 1;
+const viaTap = () => {
+if (!emoji) return false;
+try {
+if (!(n && typeof n.tap === 'function')) return false;
+const r = t.getBoundingClientRect();
+n.tap((r.right - 6) * dpr, (r.top + Math.min(r.height / 2, 22)) * dpr);
+return true;
+} catch (e) { return false; }
+};
+setTimeout(() => {
+if (!emoji) return;
+if (!viaTap()) {
 reIme(t);
 setTimeout(() => {
+if (!emoji) return;
 try { if (navigator.virtualKeyboard && navigator.virtualKeyboard.show) navigator.virtualKeyboard.show(); } catch (e) {}
 try { if (n && typeof n.showKeyboard === 'function') n.showKeyboard(); } catch (e) {}
 }, 110);
 } else {
+setTimeout(() => { try { if (document.activeElement === t) t.setSelectionRange(a, b); } catch (e) {} }, 260);
+}
+}, 60);
+} else {
+try { if (navigator.virtualKeyboard && navigator.virtualKeyboard.hide) navigator.virtualKeyboard.hide(); } catch (e) {}
 try { if (n && typeof n.hideKeyboard === 'function') n.hideKeyboard(); } catch (e) {}
 reIme(t);
 }
