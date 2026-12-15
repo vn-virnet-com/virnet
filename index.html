@@ -359,14 +359,15 @@ color: var(--c-88); padding: calc((var(--cmp-h) - 22px) / 2) 0 calc((var(--cmp-h
 overflow: hidden; white-space: pre; resize: none; margin: 0; display: block;
 }
 /* emoji tuşu: sadece geniş (masaüstü) düzende ve fiziksel klavye algılandığında görünür */
-#emoji-btn { display: none; flex: 0 0 auto; box-sizing: border-box; width: 34px; height: var(--cmp-h); margin: 0 0 0 2px; padding: 0; border: 0; background: transparent; color: var(--c-88); align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: color .12s ease; }
-#emoji-btn svg { width: 22px; height: 22px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#emoji-btn { display: none; flex: 0 0 auto; box-sizing: border-box; width: 30px; height: var(--cmp-h); margin: 0 0 0 4px; padding: 0; border: 0; background: transparent; color: var(--c-88); align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: color .12s ease; }
+#emoji-btn { --em-dy: 3px; }
+#emoji-btn svg { width: 22px; height: 22px; display: block; transform: translateY(var(--em-dy)); pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 #emoji-btn svg circle[r=".6"] { fill: currentColor; }
 #emoji-btn .em-x { display: none; }
 #emoji-btn.on svg:not(.em-x) { display: none; }
 #emoji-btn.on .em-x { display: block; }
 #emoji-btn.on { color: var(--accent); }
-@media (min-width: 769px) { body.hw-kb #emoji-btn { display: flex; } body.hw-kb #nick-input { padding-left: 4px; } }
+@media (min-width: 769px) { body.hw-kb #emoji-btn { display: flex; } body.hw-kb #nick-input { padding-left: 2px; } }
 #nick-input.nick-cut { text-align: left; }
 #message-input { transition: none; scrollbar-width: none; }
 #message-input::-webkit-scrollbar { display: none; }
@@ -5712,6 +5713,7 @@ try {
 const cs = getComputedStyle(nickInput);
 nickCtx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
 const focused = document.activeElement === nickInput;
+const padL = parseFloat(cs.paddingLeft) || 12;
 const v = nickInput.value;
 const long = v.length > NICK_SHOW_MAX;
 const cut = !focused && long;
@@ -5721,12 +5723,12 @@ if (cut) nickInput.scrollLeft = 0;
 if (cut) {
 const w6 = nickCtx.measureText(v.slice(0, NICK_SHOW_MAX - 1)).width;
 const w7 = nickCtx.measureText(v.slice(0, NICK_SHOW_MAX)).width - w6;
-nickInput.style.width = Math.ceil(12 + w6 + w7 / 2) + 'px';
+nickInput.style.width = Math.ceil(padL + w6 + w7 / 2) + 'px';
 return;
 }
 const w = nickCtx.measureText(v || nickInput.placeholder || '').width;
 const max = focused ? (isMobileLayout() ? 170 : 260) : 140;
-nickInput.style.width = Math.min(max, Math.max(34, Math.ceil(w) + 16)) + 'px';
+nickInput.style.width = Math.min(max, Math.max(padL + 22, Math.ceil(w) + padL + 4)) + 'px';
 } catch (e) {}
 }
 ['input', 'focus', 'blur'].forEach((ev) => nickInput.addEventListener(ev, fitNick));
@@ -9658,6 +9660,7 @@ el.removeAttribute('data-hwim');
 function applyAll() { document.querySelectorAll(FIELD_SEL).forEach(applyField); }
 function updBtn() {
 document.body.classList.toggle('hw-kb', active());
+try { fitNick(); } catch (e) {}
 if (btn) { btn.classList.toggle('on', emoji); btn.setAttribute('aria-pressed', emoji ? 'true' : 'false'); }
 }
 /* odak aynı kutuda kalır, sadece ekran klavyesi durumu yenilenir */
@@ -9668,7 +9671,7 @@ let a = 0, b = 0;
 try { a = el.selectionStart; b = el.selectionEnd; } catch (e) {}
 try { el.blur(); } catch (e) {}
 const f = () => { try { if (document.activeElement !== el && !el.disabled) { el.focus({ preventScroll: true }); if (a != null) el.setSelectionRange(a, b); } } catch (e) {} };
-f(); setTimeout(f, 60);
+setTimeout(f, 40); setTimeout(f, 140);
 }
 function setHw(v) {
 v = !!v;
@@ -9687,7 +9690,17 @@ if (t === messageInput && messageInput.disabled) return;
 emoji = !emoji;
 if (emoji) { hBefore = window.innerHeight; shrunk = false; }
 applyAll(); updBtn();
+const n = nat();
+if (emoji) {
 reIme(t);
+setTimeout(() => {
+try { if (navigator.virtualKeyboard && navigator.virtualKeyboard.show) navigator.virtualKeyboard.show(); } catch (e) {}
+try { if (n && typeof n.showKeyboard === 'function') n.showKeyboard(); } catch (e) {}
+}, 110);
+} else {
+try { if (n && typeof n.hideKeyboard === 'function') n.hideKeyboard(); } catch (e) {}
+reIme(t);
+}
 }
 if (btn) {
 btn.addEventListener('mousedown', (e) => { e.preventDefault(); });
