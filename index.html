@@ -359,7 +359,7 @@ color: var(--c-88); padding: calc((var(--cmp-h) - 22px) / 2) 0 calc((var(--cmp-h
 overflow: hidden; white-space: pre; resize: none; margin: 0; display: block;
 }
 /* emoji tuşu: sadece geniş (masaüstü) düzende ve fiziksel klavye algılandığında görünür */
-#emoji-btn { display: none; flex: 0 0 auto; box-sizing: border-box; width: 30px; height: var(--cmp-h); margin: 0 0 0 4px; padding: 0; border: 0; background: transparent; color: var(--c-88); align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: color .12s ease; }
+#emoji-btn { display: flex; flex: 0 0 auto; box-sizing: border-box; width: 30px; height: var(--cmp-h); margin: 0 0 0 4px; padding: 0; border: 0; background: transparent; color: var(--c-88); align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: color .12s ease; }
 #emoji-btn { --em-dy: 3px; }
 #emoji-btn svg { width: 22px; height: 22px; display: block; transform: translateY(var(--em-dy)); pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 #emoji-btn svg circle[r=".6"] { fill: currentColor; }
@@ -377,7 +377,9 @@ overflow: hidden; white-space: pre; resize: none; margin: 0; display: block;
 .ep-e { height: 40px; padding: 0; border: 0; border-radius: 12px; background: transparent; font-size: 25px; cursor: pointer; }
 .ep-e:hover { background: var(--c-22); }
 :is(.ep-e, .ep-c) .fe { display: block; width: 1.2em; height: 1.2em; line-height: 1.2em; margin: auto; }
-@media (min-width: 769px) { body.hw-kb #emoji-btn { display: flex; } body.hw-kb #nick-input { padding-left: 2px; } }
+#nick-input { padding-left: 2px; }
+#ep-q { box-sizing: border-box; width: 100%; height: 28px; margin: 0 0 6px; padding: 0 12px; border: 0; border-radius: 14px; background: var(--c-22); color: var(--c-fff); font-size: 14px; font-family: inherit; outline: none; appearance: none; -webkit-appearance: none; }
+#ep-q::placeholder { color: var(--c-88); }
 #nick-input.nick-cut { text-align: left; }
 #message-input { transition: none; scrollbar-width: none; }
 #message-input::-webkit-scrollbar { display: none; }
@@ -391,7 +393,8 @@ body.nick-locked #ph-overlay { left: 14px; }
 body.dm-on #tb-call, body.dm-on #nick-input, body.dm-on #nick-dot { display: none !important; }
 body.dm-on #message-input { padding-left: 14px; border-radius: var(--r-lg) 0 0 var(--r-lg); font-weight: 400 !important; }
 body.dm-on #ph-overlay { left: 14px; }
-@media (min-width: 769px) { body.hw-kb:is(.dm-on, .nick-locked) #message-input { padding-left: 11px; } body.hw-kb:is(.dm-on, .nick-locked) #ph-overlay { left: 11px; } }
+body:is(.dm-on, .nick-locked) #message-input { padding-left: 9px; }
+body:is(.dm-on, .nick-locked) #ph-overlay { left: 9px; }
 body.dm-on .msg.no-nick:not(.typing-msg) .msg-body:not(.msg-media-body) { font-weight: 400; }
 #message-input {
 flex: 1; min-width: 0; box-sizing: border-box; background: transparent; border: 0; color: var(--c-fff);
@@ -2134,7 +2137,7 @@ else { root.classList.add('pin-locked'); }
       </div>
     </div></div></div>
   </div>
-  <div id="emoji-panel"><div id="ep-cats"></div><div id="ep-grid"></div></div>
+  <div id="emoji-panel"><input id="ep-q" type="text" placeholder="Ara" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-lpignore="true"><div id="ep-cats"></div><div id="ep-grid"></div></div>
 </div>
 </div>
 <div id="pane-notes" class="pane">
@@ -9666,13 +9669,54 @@ const EM = [
 ['🔣', '♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ ⛎ 🔃 🔂 🔄 ⏫ ⏬ ⏭️ ⏮️ ⏯️ 🔼 🔽 ◀️ ↔️ ↕️ ↗️ ↘️ ↙️ ↖️ ⤴️ ⤵️ 🔙 🔚 🔛 🔜 🔰 🔱 ⚜️ 🔅 🔆 📶 📳 📴 🆘 🆔 🆖 🆎 🅰️ 🅱️ 🅾️ 🅿️ 🔠 🔡 🔤 🔢 🔣 🔟 ℹ️ Ⓜ️ 🚻 🚹 🚺 🚼 🚾 ♿ 🚭 🚮 🚰 🚱 🚳 🚯 🚷 🔞 📵 ☢️ ☣️ ☮️ ☯️ ♾️ 💲 💱 〽️ ➰ ➿ 〰️ ✴️ ✳️ ❇️ ☑️ 🔘 🔲 🔳 ◼️ ◻️ ◾ ◽ ▪️ ▫️ 🔸 🔹 🔺 🔻 💠'],
 ['🏁', '🇹🇷 🇦🇿 🇩🇪 🇬🇧 🇺🇸 🇫🇷 🇮🇹 🇪🇸 🇳🇱 🇷🇺 🇺🇦 🇯🇵 🇰🇷 🇨🇳 🇮🇳 🇧🇷 🇦🇷 🇲🇽 🇨🇦 🇦🇺 🇸🇦 🇦🇪 🇪🇬 🇬🇷 🇨🇾 🇮🇷 🇮🇶 🇵🇰 🇸🇪 🇳🇴 🇩🇰 🇫🇮 🇵🇱 🇦🇹 🇨🇭 🇧🇪 🇵🇹 🇮🇪 🇧🇬 🇷🇴 🇭🇺 🇨🇿 🇷🇸 🇧🇦 🇦🇱 🇬🇪 🇰🇿 🇺🇿 🇮🇱 🇵🇸 🇸🇾 🇱🇧 🇯🇴 🇲🇦 🇩🇿 🇹🇳 🇱🇾 🇪🇺 🇺🇳 🏁 🚩 🎌 🏴 🏳️ 🏳️‍🌈']
 ];
-let hw = false, emoji = false, epBuilt = false;
+let hw = false, emoji = false, epBuilt = false, searching = false, emT = null, epCur = 0, epIdx = null;
+const epQ = document.getElementById('ep-q');
 const stick = () => { stickToBottom = true; [0, 80, 250].forEach((ms) => setTimeout(() => { chatArea.scrollTop = chatArea.scrollHeight; }, ms)); };
 function epCat(i) {
 const g = document.getElementById('ep-grid');
-g.textContent = ''; g.scrollTop = 0;
+epCur = i; g.textContent = ''; g.scrollTop = 0;
 document.querySelectorAll('.ep-c').forEach((c, k) => c.classList.toggle('on', k === i));
 EM[i][1].split(' ').forEach((e) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ep-e'; b.tabIndex = -1; b.dataset.e = e; b.textContent = e; g.appendChild(b); });
+setTimeout(epPrune, 0);
+}
+const fold = (x) => x.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+async function epJson(u) {
+let c = null;
+try { c = await caches.open('emoji-names-v1'); const h = await c.match(u); if (h) return h.json(); } catch (e) {}
+const r = await fetch(u); if (!r.ok) throw 0;
+if (c) { try { c.put(u, r.clone()); } catch (e) {} }
+return r.json();
+}
+/* Unicode CLDR isim/anahtar kelimeleri (TR + EN), ilk aramada bir kez indirilip önbelleğe alınır */
+function epIndex() {
+if (epIdx) return epIdx;
+const want = new Set(EM.flatMap((m) => m[1].split(' ').map((e) => e.replace(/\uFE0F/g, ''))));
+const P = 'https://cdn.jsdelivr.net/npm/cldr-annotations-', map = new Map();
+const urls = ['tr', 'en'].flatMap((l) => [P + 'full@44/annotations/' + l + '/annotations.json', P + 'derived-full@44/annotationsDerived/' + l + '/annotations.json']);
+return (epIdx = Promise.allSettled(urls.map(epJson)).then((rs) => {
+rs.forEach((r) => {
+if (r.status !== 'fulfilled') return;
+const root = r.value[Object.keys(r.value)[0]], an = (root && root.annotations) || {};
+for (const k in an) { const e = k.replace(/\uFE0F/g, ''); if (want.has(e)) map.set(e, (map.get(e) || '') + ' ' + fold(((an[k].tts || []).concat(an[k].default || [])).join(' '))); }
+});
+return map;
+}));
+}
+async function epSearch() {
+const q = fold(epQ.value.trim());
+if (!q) { epCat(epCur); return; }
+const map = await epIndex();
+if (fold(epQ.value.trim()) !== q) return;
+const tk = q.split(/\s+/), g = document.getElementById('ep-grid'), seen = new Set();
+g.textContent = ''; g.scrollTop = 0;
+document.querySelectorAll('.ep-c').forEach((c) => c.classList.remove('on'));
+for (const m of EM) for (const e of m[1].split(' ')) {
+const k = e.replace(/\uFE0F/g, ''), t = map.get(k);
+if (seen.has(k) || !t || !tk.every((w) => t.includes(w))) continue;
+seen.add(k);
+const b = document.createElement('button'); b.type = 'button'; b.className = 'ep-e'; b.tabIndex = -1; b.dataset.e = e; b.textContent = e; g.appendChild(b);
+if (seen.size >= 150) { setTimeout(epPrune, 0); return; }
+}
 setTimeout(epPrune, 0);
 }
 function epPrune() {
@@ -9680,6 +9724,16 @@ const B = window.__feBad; if (!B) return;
 document.querySelectorAll('#ep-grid .ep-e').forEach((b) => { const f = b.querySelector('.fe'); if (f && B[f.dataset.c]) b.remove(); });
 }
 window.__feDone = epPrune;
+epQ.addEventListener('input', epSearch);
+epQ.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); epQ.blur(); } });
+epQ.addEventListener('focus', () => {
+searching = true; applyAll();
+if (active()) return;
+const n = nat();
+try { if (n && typeof n.showKeyboard === 'function') n.showKeyboard(); } catch (e) {}
+try { if (navigator.virtualKeyboard && navigator.virtualKeyboard.show) navigator.virtualKeyboard.show(); } catch (e) {}
+});
+epQ.addEventListener('blur', () => { searching = false; applyAll(); });
 function setPanel(on) {
 if (!panel || on === panel.classList.contains('show')) return;
 if (on && !epBuilt) {
@@ -9692,15 +9746,16 @@ panel.classList.toggle('show', on);
 stick();
 }
 if (panel) {
-['pointerdown', 'mousedown'].forEach((ev) => panel.addEventListener(ev, (e) => { e.preventDefault(); }));
+['pointerdown', 'mousedown'].forEach((ev) => panel.addEventListener(ev, (e) => { if (e.target.id !== 'ep-q') e.preventDefault(); }));
 panel.addEventListener('click', (e) => {
 const b = e.target.closest && e.target.closest('.ep-e, .ep-c');
 if (!b) return;
-if (b.dataset.i != null) { epCat(+b.dataset.i); return; }
+if (b.dataset.i != null) { epQ.value = ''; epCat(+b.dataset.i); return; }
 const t = document.activeElement === nickInput ? nickInput : messageInput;
 if (t.disabled || t.readOnly) return;
 if (document.activeElement !== t) { try { t.focus({ preventScroll: true }); } catch (er) {} }
-t.setRangeText(b.dataset.e, t.selectionStart, t.selectionEnd, 'end');
+const L = t.value.length, ac = active();
+t.setRangeText(b.dataset.e, ac ? t.selectionStart : L, ac ? t.selectionEnd : L, 'end');
 t.dispatchEvent(new Event('input', { bubbles: true }));
 });
 }
@@ -9710,7 +9765,7 @@ const nb = () => { try { return (window.VNApp && typeof window.VNApp.setKeyboard
 let lastBlk = null;
 function syncBlock() {
 const n = nb(); if (!n) return;
-const b = active();
+const b = active() || (emoji && !searching);
 if (b === lastBlk) return;
 lastBlk = b;
 try { n.setKeyboardBlocked(b); } catch (e) {}
@@ -9719,7 +9774,7 @@ const wide = () => !isMobileLayout();
 const active = () => hw && wide();
 function applyField(el) {
 if (!el || !el.matches || !el.matches(FIELD_SEL)) return;
-const none = active();
+const none = active() || (emoji && el.id !== 'ep-q');
 if (none) {
 if (!el.hasAttribute('data-hwim')) el.setAttribute('data-hwim', el.hasAttribute('inputmode') ? el.getAttribute('inputmode') : '');
 if (el.getAttribute('inputmode') !== 'none') el.setAttribute('inputmode', 'none');
@@ -9733,7 +9788,7 @@ function applyAll() { syncBlock(); document.querySelectorAll(FIELD_SEL).forEach(
 function updBtn() {
 document.body.classList.toggle('hw-kb', active());
 try { fitNick(); } catch (e) {}
-setPanel(emoji && active());
+setPanel(emoji);
 if (btn) { btn.classList.toggle('on', emoji); btn.setAttribute('aria-pressed', emoji ? 'true' : 'false'); }
 }
 /* odak aynı kutuda kalır, sadece ekran klavyesi durumu yenilenir */
@@ -9751,11 +9806,27 @@ v = !!v;
 const ch = v !== hw;
 hw = v;
 if (ch) { try { localStorage.setItem(LS, hw ? '1' : '0'); } catch (e) {} }
-if (!hw) emoji = false;
 applyAll(); updBtn();
 if (ch && (!hw || !nb())) reIme();
 }
-function toggleEmoji() { if (!active()) return; emoji = !emoji; updBtn(); }
+function toggleEmoji() {
+if (!emoji && messageInput.disabled) return;
+const ae = document.activeElement;
+if (!emoji) emT = ae === nickInput ? nickInput : messageInput;
+emoji = !emoji;
+applyAll(); updBtn();
+if (active()) return;
+const n = nat(), t = emT;
+if (emoji) { if (ae === t && !nb()) reIme(t); return; }
+/* telefon/dokunmatik: panel kapanınca ekran klavyesi geri gelir */
+const reopen = () => {
+try { if (!t.disabled) { if (document.activeElement === t) t.blur(); t.focus({ preventScroll: true }); } } catch (e) {}
+try { if (navigator.virtualKeyboard && navigator.virtualKeyboard.show) navigator.virtualKeyboard.show(); } catch (e) {}
+try { if (n && typeof n.showKeyboard === 'function') n.showKeyboard(); } catch (e) {}
+};
+reopen();
+setTimeout(() => { try { if (!emoji && !t.disabled && document.activeElement !== t) t.focus({ preventScroll: true }); } catch (e) {} }, 150);
+}
 if (btn) {
 ['pointerdown', 'mousedown'].forEach((ev) => btn.addEventListener(ev, (e) => { e.preventDefault(); }));
 btn.addEventListener('click', (e) => { e.preventDefault(); toggleEmoji(); });
@@ -9770,7 +9841,7 @@ document.addEventListener('keydown', (e) => {
 if (nat() || !e.isTrusted || e.isComposing || e.keyCode === 229) return;
 if (e.code && e.code !== 'Unidentified' && !hw) setHw(true);
 }, true);
-const onLayout = () => { if (!wide()) emoji = false; applyAll(); updBtn(); };
+const onLayout = () => { applyAll(); updBtn(); };
 if (mqMobile.addEventListener) mqMobile.addEventListener('change', onLayout); else if (mqMobile.addListener) mqMobile.addListener(onLayout);
 window.addEventListener('focus', syncNative);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNative(); });
@@ -12310,7 +12381,7 @@ if (state[code]) return;
 state[code] = 1;
 var urls = urlsFor(code.split('-')), def = urls[0], pk = PICK[code];
 if (typeof pk === 'string' && pk.indexOf('0:') === 0) {
-if (Date.now() - (+pk.slice(2) || 0) < 14 * 864e5) { state[code] = 3; bad(code); return; }
+if (Date.now() - (+pk.slice(2) || 0) < 365 * 864e5) { state[code] = 3; bad(code); return; }
 } else if (typeof pk === 'string') {
 var k = urls.indexOf(pk);
 if (k > 0) { urls.splice(k, 1); urls.unshift(pk); }
