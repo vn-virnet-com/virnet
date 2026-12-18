@@ -7253,7 +7253,7 @@ layoutNicks();
 updateScrollBtn();
 } catch (e) {}
 }
-window.__vnCoverTrim = function () { try { if (!thirdCanSend()) return; vnTrimOnce(100); } catch (e) {} };
+window.__vnCoverTrim = function () { try { if (!thirdCanSend()) return; vnTrimOnce(30); } catch (e) {} };
 window.__vnCoverSend = function (on) { try { if (!thirdCanSend() || !isConnected()) return; conn.send({ type: 'vncover', on: !!on }); } catch (e) {} };
 window.__vnCoverHello = function () { try { if (!thirdCanSend()) return; window.__vnCoverSend(vnCoverState()); } catch (e) {} };
 function receiveVnCover(d) { try { if (sessionStorage.getItem('pinLive') !== '1') return; const el = document.getElementById('vn-away-dot'); if (el) el.classList.toggle('show', !!(d && d.on === true)); } catch (e) {} }
