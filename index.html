@@ -177,6 +177,9 @@ font-size: 13.5px; color: var(--c-88);
 #eye-btn { cursor: pointer; display: inline-flex; align-items: center; padding: 8px 13px 8px 0; margin: -8px 0; color: var(--c-88); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 #privacy-cover { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--c-000); z-index: 30000; display: none; touch-action: none; -webkit-user-select: none; user-select: none; }
 #privacy-cover.show { display: block; }
+#chat-wrap { position: relative; }
+#vn-away-dot { display: none; position: absolute; top: calc(var(--vn-sb, 0px) + 4px); left: 4px; width: 6px; height: 6px; border-radius: 50%; background: #ff3b30; pointer-events: none; z-index: 6; }
+#vn-away-dot.show { display: block; }
 #privacy-eye { position: absolute; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; color: var(--c-88); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 #privacy-eye.alert { color: var(--warn); animation: notes-blink 1s ease-in-out infinite; }
 #chat-wrap { flex: 1 1 auto; min-height: 0; position: relative; display: none; }
@@ -2121,6 +2124,7 @@ else { root.classList.add('pin-locked'); }
 <div id="new-notes-badge" class="new-badge"><span class="nb-t">Yeni</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg></div>
 <div id="chat-wrap">
   <div id="chat-area"></div>
+  <div id="vn-away-dot"></div>
   <div id="strip-stack">
   </div>
   <div id="scroll-down-btn" title="En son mesaja git">
@@ -3438,6 +3442,7 @@ adjustInputHeight();
 sendQNote('qnote-hello');
 try { sendBio('bio-hello'); } catch (e) {}
 sendLeap('leap-hello');
+try { if (window.__vnCoverHello) window.__vnCoverHello(); } catch (e) {}
 try { sendAdult('adult-hello'); } catch (e) {}
 try { window.sendPriv('priv-hello'); } catch (e) {}
 try { if (window.__tosHello) window.__tosHello(); } catch (e) {}
@@ -3487,6 +3492,7 @@ if (data.type === 'rec') { showRecIndicator(); return; }
 if (data.type === 'rec-stop') { hideRecIndicator(); return; }
 if (data.type === 'bio' || data.type === 'bio-hello') { receiveBio(data); return; }
 if (data.type === 'leap' || data.type === 'leap-hello') { receiveLeap(data); return; }
+if (data.type === 'vncover') { receiveVnCover(data); return; }
 if (data.type === 'adult' || data.type === 'adult-hello') { receiveAdult(data); return; }
 if (data.type === 'priv' || data.type === 'priv-hello') { try { window.receivePriv(data); } catch (e) {} return; }
 if (data.type === 'tos') { try { if (window.__tosRecv) window.__tosRecv(data); } catch (e) {} return; }
@@ -7161,6 +7167,7 @@ const a = document.activeElement;
 if (a && a !== document.body && a.blur) { try { a.blur(); } catch (e) {} }
 coverEye.classList.remove('alert');
 cover.classList.add('show');
+try { if (window.__vnCoverSend) window.__vnCoverSend(true); } catch (e) {}
 if (cornerMode()) {
 const killKb = () => {
 if (!cover.classList.contains('show')) return;
@@ -7189,6 +7196,7 @@ if (window.visualViewport) { window.visualViewport.addEventListener('resize', pl
 function show() {
 cover.classList.remove('show');
 coverEye.classList.remove('alert');
+try { if (window.__vnCoverSend) window.__vnCoverSend(false); } catch (e) {}
 if (reopen && !messageInput.disabled && view === 'chat') {
 const f = () => { try { messageInput.focus({ preventScroll: true }); } catch (e) {} };
 f();
@@ -7230,6 +7238,25 @@ eyeBtn.addEventListener('click', (e) => { e.stopPropagation(); hide(); });
 coverEye.addEventListener('click', (e) => { e.stopPropagation(); if (window.pinAsk) window.pinAsk(show); else show(); });
 cover.addEventListener('contextmenu', (e) => e.preventDefault());
 })();
+function vnCoverState() { const c = document.getElementById('privacy-cover'); return !!(c && c.classList.contains('show')); }
+function vnTrimOnce(keep) {
+try {
+const all = chatArea.querySelectorAll('.msg:not(.live-msg):not(.typing-msg)');
+const extra = all.length - keep;
+if (extra <= 0) return;
+for (let i = 0; i < extra; i++) {
+const m = all[i];
+if (m.dataset && m.dataset.mediaUrl) { try { URL.revokeObjectURL(m.dataset.mediaUrl); } catch (e) {} }
+if (m.parentNode) m.parentNode.removeChild(m);
+}
+layoutNicks();
+updateScrollBtn();
+} catch (e) {}
+}
+window.__vnCoverTrim = function () { try { if (!thirdCanSend()) return; vnTrimOnce(100); } catch (e) {} };
+window.__vnCoverSend = function (on) { try { if (!thirdCanSend() || !isConnected()) return; conn.send({ type: 'vncover', on: !!on }); } catch (e) {} };
+window.__vnCoverHello = function () { try { if (!thirdCanSend()) return; window.__vnCoverSend(vnCoverState()); } catch (e) {} };
+function receiveVnCover(d) { try { if (sessionStorage.getItem('pinLive') !== '1') return; const el = document.getElementById('vn-away-dot'); if (el) el.classList.toggle('show', !!(d && d.on === true)); } catch (e) {} }
 function persistQNote() {
 lsSet('qnoteText', qText);
 lsSet('qnoteRev', String(qRev));
@@ -10580,6 +10607,7 @@ showing = false;
 modal.classList.remove('show');
 lastAct = Date.now();
 if (cover && cover.classList.contains('show')) return;
+try { if (window.__vnCoverTrim) window.__vnCoverTrim(); } catch (e) {}
 try { if (eyeBtn) eyeBtn.click(); } catch (e) {}
 }
 function alreadyHidden() {
@@ -12338,6 +12366,7 @@ var cover = document.getElementById('privacy-cover'), eye = document.getElementB
 if (!cover || !eye || cover.classList.contains('show')) return;
 if (document.documentElement.classList.contains('pin-locked')) return;
 if (window.__mxClose) window.__mxClose();
+try { if (window.__vnCoverTrim) window.__vnCoverTrim(); } catch (e2) {}
 eye.click();
 } catch (e) {}
 }
