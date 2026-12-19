@@ -6657,11 +6657,11 @@ else if (viewer.classList.contains('show')) closeViewer();
 });
 function keepArrowsInBox(el) {
 el.addEventListener('keydown', (e) => {
-if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.isComposing) return;
 e.stopPropagation();
 try {
 const a = el.selectionStart, z = el.selectionEnd, n = el.value.length;
-if (a === z && ((e.key === 'ArrowUp' && a === 0) || (e.key === 'ArrowDown' && z === n))) e.preventDefault();
+if (a === z && (((e.key === 'ArrowUp' || e.key === 'ArrowLeft') && a === 0) || ((e.key === 'ArrowDown' || e.key === 'ArrowRight') && z === n))) e.preventDefault();
 } catch (er) {}
 });
 }
