@@ -11254,7 +11254,7 @@ const f = fileIn.files && fileIn.files[0];
 if (!f || !/^image\//.test(f.type)) return;
 const url = URL.createObjectURL(f);
 const im = new Image();
-im.onload = () => { try { pfCropOpen(im, url); } catch (e) { URL.revokeObjectURL(url); } };
+im.onload = () => { try { pfCropOpen(im, url, null, 384); } catch (e) { URL.revokeObjectURL(url); } };
 im.onerror = () => { URL.revokeObjectURL(url); };
 im.src = url;
 });
