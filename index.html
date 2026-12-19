@@ -405,6 +405,7 @@ body.nick-locked #message-input { padding-left: 14px; border-radius: var(--r-lg)
 body.nick-locked #ph-overlay { left: 14px; }
 
 body.dm-on #tb-call, body.dm-on #nick-input, body.dm-on #nick-dot { display: none !important; }
+body.dm-self #input-area { display: none !important; }
 body.dm-on #message-input { padding-left: 14px; border-radius: var(--r-lg) 0 0 var(--r-lg); font-weight: 400 !important; }
 body.dm-on #ph-overlay { left: 14px; }
 body:is(.dm-on, .nick-locked) #message-input { padding-left: 9px; }
@@ -8112,6 +8113,7 @@ if (rq.length) { box.appendChild(mkSep('Gelen İstek')); rq.forEach((c) => { con
 if (ol.length) { box.appendChild(mkSep('Giden İstek')); ol.forEach((c) => { const r = by[c.id]; if (r) box.appendChild(r); }); }
 if (rq.length || ol.length) box.appendChild(mkSep('DM'));
 sortedList().forEach((c) => { const r = by[c.id]; if (r) box.appendChild(r); });
+{ const sr = by[SELF_ID]; box.appendChild(sr || mkSelfRow()); }
 applyFilter();
 }
 const SV_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -8161,6 +8163,26 @@ const l2 = document.createElement('div'); l2.className = 'gsk-l'; l2.style.width
 tx.appendChild(l1); tx.appendChild(l2); row.appendChild(av); row.appendChild(tx);
 return row;
 }
+const SELF_ID = '__self';
+function selfChat() {
+let p = '', b = '', n = '';
+try { const o = JSON.parse(lsGet('pfPhoto') || '{}'); if (o && typeof o.d === 'string' && o.d.indexOf('data:image/') === 0) p = o.d; } catch (e) {}
+try { b = String(lsGet('pfBioText') || ''); } catch (e) {}
+try { n = String(profDispName() || '').trim(); } catch (e) {}
+return { id: SELF_ID, n: n || 'Sen', p: p, b: b, ts: 0, rev: 0, ai: 0, o: isConnected() ? 1 : 0, q: 0, d: 0 };
+}
+function selfKey(c) { return (c.o ? '1' : '0') + '|' + c.n + '|' + c.b + '|' + c.p.length + ':' + c.p.slice(-24); }
+function mkSelfRow() {
+const c = selfChat(); const row = mkRow(c);
+row.classList.remove('locked'); row.classList.add('dm-self'); row.dataset.sk = selfKey(c);
+const ls = row.querySelector('.dm-last'); if (ls) { ls.dataset.k = 'self'; ls.textContent = 'Diğerlerinde Böyle Gözüküyorsun'; }
+return row;
+}
+function refreshSelf() {
+const old = box.querySelector('.dm-self'); if (!old) return;
+const c = selfChat();
+if (old.dataset.sk !== selfKey(c)) { const nw = mkSelfRow(); box.replaceChild(nw, old); try { syncBar(); } catch (e) {} try { paintCur(); } catch (e) {} try { applyFilter(); } catch (e) {} }
+}
 function render() {
 box.textContent = '';
 ghostList().forEach((c) => { box.appendChild(mkGhost(c)); });
@@ -8169,6 +8191,7 @@ if (rq.length) { box.appendChild(mkSep('Gelen İstek')); rq.forEach((c) => { box
 if (ol.length) { box.appendChild(mkSep('Giden İstek')); ol.forEach((c) => { box.appendChild(mkOut(c)); }); }
 if (rq.length || ol.length) box.appendChild(mkSep('DM'));
 sortedList().forEach((c) => { box.appendChild(mkRow(c)); });
+box.appendChild(mkSelfRow());
 try { syncBar(); } catch (e) {}
 try { spkRefresh(); } catch (e) {}
 setCounts();
@@ -8176,10 +8199,11 @@ applyFilter();
 }
 render();
 function refreshLast() {
+try { refreshSelf(); } catch (e) {}
 const rows = box.children; let moved = false;
 for (let i = 0; i < rows.length; i++) {
 const id = rows[i].dataset.id;
-if (!id) continue;
+if (!id || id === SELF_ID) continue;
 try { if (track(id)) moved = true; } catch (e) {}
 const l = rows[i].querySelector('.dm-last'); if (!l) continue;
 paintLast(l, id);
@@ -8400,7 +8424,7 @@ bioTa.addEventListener('keydown', (e) => { if (e.key === 'Escape') { dmBioCommit
 bioTa.addEventListener('blur', dmBioCommit);
 ['selectstart','copy','cut','contextmenu','dragstart'].forEach((ev) => bioBox.addEventListener(ev, (e) => { if (!notifCanSend()) { e.preventDefault(); e.stopPropagation(); } }, true));
 bioTa.addEventListener('focus', () => { if (!notifCanSend()) bioTa.blur(); });
-function curChat() { return list.find((x) => x.id === cur && !x.d) || null; }
+function curChat() { return cur === SELF_ID ? selfChat() : (list.find((x) => x.id === cur && !x.d) || null); }
 function gOwn(c) { return !!c && !!c.g && (notifCanSend() || (thirdCanSend() && c.gc !== 'a')); }
 function canEdit(c) { return (c && c.g) ? gOwn(c) : notifCanSend(); }
 function canDel(c) { return canEdit(c); }
@@ -8892,8 +8916,8 @@ if (barEl) { const bb = barEl.querySelector('#dm-bar-back'); if (bb) bb.classLis
 function syncBar() {
 try { const rs = box.children; for (let i = 0; i < rs.length; i++) rs[i].classList.toggle('sel', !!ctxId && rs[i].dataset.id === ctxId); } catch (e) {}
 if (!barEl) return;
-const c = ctxId ? list.find((x) => x.id === ctxId && !x.d) : null;
-if (ctxId && (!c || c.q || isLocked(c))) { leaveDm(); return; }
+const c = ctxId === SELF_ID ? selfChat() : (ctxId ? list.find((x) => x.id === ctxId && !x.d) : null);
+if (ctxId && ctxId !== SELF_ID && (!c || c.q || isLocked(c))) { leaveDm(); return; }
 if (!c) return;
 barNm.textContent = ''; barNm.classList.toggle('has-ai', !!c.ai);
 if (c.ai) { const nt3 = document.createElement('span'); nt3.className = 'dm-nt'; nt3.textContent = c.n; barNm.appendChild(nt3); barNm.appendChild(aiTag()); } else barNm.textContent = c.n;
@@ -8916,7 +8940,7 @@ swapStore(id);
 messageInput.value = drafts[id] || '';
 try { liveSpaceCount = liveSpaces(messageInput.value); adjustInputHeight(); } catch (e) {}
 stickToBottom = true; chatArea.scrollTop = chatArea.scrollHeight;
-document.body.classList.toggle('dm-on', !!id);
+document.body.classList.toggle('dm-on', !!id); document.body.classList.toggle('dm-self', id === SELF_ID);
 try { window.dispatchEvent(new Event('dm-ctx')); } catch (e) {}
 syncBarVis(); syncBar(); refreshLast();
 }
@@ -8924,6 +8948,7 @@ function viewNoAnim(v) {
 try { slider.style.transition = 'none'; setView(v); void slider.offsetWidth; } finally { slider.style.transition = ''; }
 }
 function enterDm(id) {
+if (id === SELF_ID) { closeAll(); enterCtx(SELF_ID); try { if (isMobileLayout()) viewNoAnim('chat'); } catch (e) {} syncBarVis(); return; }
 if (!list.some((x) => x.id === id && !x.d && !x.q && !isLocked(x))) return;
 closeAll();
 enterCtx(id);
@@ -8977,7 +9002,7 @@ box.addEventListener('pointerdown', (e) => {
 lpFired = false; lpClear();
 if (e.target.closest && e.target.closest('.dm-rq button') && e.cancelable) e.preventDefault();
 const row = e.target.closest && e.target.closest('.dm-row');
-if (!row || !row.dataset.id) return;
+if (!row || !row.dataset.id || row.dataset.id === SELF_ID) return;
 if (!(notifCanSend() || thirdCanSend())) return;
 lpX = e.clientX; lpY = e.clientY;
 const id = row.dataset.id;
@@ -8991,6 +9016,7 @@ box.addEventListener('click', (e) => {
 if (lpFired) { lpFired = false; e.stopPropagation(); return; }
 const row = e.target.closest && e.target.closest('.dm-row');
 if (!row || !row.dataset.id) return;
+if (row.dataset.id === SELF_ID) { if (e.target.closest('.dm-av')) { cur = SELF_ID; pv.classList.toggle('admin', notifCanSend()); pv.classList.toggle('third', thirdCanSend()); pv.classList.add('show'); paintCur(); } else enterDm(SELF_ID); return; }
 { const yb = e.target.closest('.dm-rq button'); if (yb) { if (!yb.disabled) { if (row.classList.contains('out')) outAnswer(row.dataset.id, yb.classList.contains('y')); else reqAnswer(row.dataset.id, yb.classList.contains('y')); } return; } }
 if (e.target.closest('.dm-st') && notifCanSend()) {
 const i = list.findIndex((x) => x.id === row.dataset.id && !x.d);
@@ -9013,7 +9039,7 @@ pv.querySelector('#dm-pv-pf').addEventListener('click', () => {
 if (!notifCanSend() && !thirdCanSend()) return;
 openPf(cur, false);
 });
-pv.querySelector('#dm-pv-msg').addEventListener('click', () => { const id = cur; if (isLocked(curChat()) || (curChat() || {}).q) return; closeAll(); enterDm(id); });
+pv.querySelector('#dm-pv-msg').addEventListener('click', () => { const id = cur; if (id !== SELF_ID && (isLocked(curChat()) || (curChat() || {}).q)) return; closeAll(); enterDm(id); });
 pf.querySelector('#dm-pf-back').addEventListener('click', closeAll);
 const stBtn = pf.querySelector('#dm-pf-st');
 stBtn.addEventListener('click', () => {
