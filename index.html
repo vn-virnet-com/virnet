@@ -8013,7 +8013,7 @@ im.onerror = () => { URL.revokeObjectURL(url); raw(); };
 im.src = url; return true;
 }
 let list = [];
-const dmPending = new Set(), dmIdbLast = {}; let dmIdbOk = null;
+const dmPending = new Set(), dmIdbLast = {}, dmPhPend = {}; let dmIdbOk = null;
 try { const a = JSON.parse(lsGet('dmChats') || '[]'); if (Array.isArray(a)) a.forEach((o) => { const c = dmClean(o); if (c) { list.push(c); if (o && o.pi === 1 && !c.p && !c.d) dmPending.add(c.id); } }); } catch (e) {}
 function dmHydrate() {
 const ids = Array.from(dmPending);
@@ -8194,7 +8194,7 @@ let stT = 0;
 function send(re) {
 if (!isConnected()) return false;
 if (stT) return false;
-try { const out = list.map((c) => (c.p ? Object.assign({}, c, { p: '', ph: dmPh(c.p) }) : c)); conn.send({ type: 'dm-sync', list: out, re: re ? 1 : 0, pin: { id: pinId, rev: pinRev } }); return true; } catch (e) { return false; }
+try { const out = list.map((c) => (c.p ? Object.assign({}, c, { p: '', ph: dmPhPend[c.id] || dmPh(c.p) }) : (dmPhPend[c.id] ? Object.assign({}, c, { ph: dmPhPend[c.id] }) : c))); conn.send({ type: 'dm-sync', list: out, re: re ? 1 : 0, pin: { id: pinId, rev: pinRev } }); return true; } catch (e) { return false; }
 }
 function changed() { save(); render(); dirty = true; if (send(false)) dirty = false; }
 /* Durum (çevrimiçi/boşta/çevrimdışı) değişince karşıya hemen gitmez; son tıklamadan 1 sn sonra tek seferde gider (ara durumlar görünmesin). */
@@ -8215,7 +8215,7 @@ if (!dmPhWait[d.id + ':' + d.ph] || dmPh(d.d) !== d.ph) return;
 delete dmPhWait[d.id + ':' + d.ph];
 const i = list.findIndex((x) => x.id === d.id && !x.d);
 if (i < 0) return;
-list[i] = Object.assign({}, list[i], { p: d.d });
+delete dmPhPend[d.id]; list[i] = Object.assign({}, list[i], { p: d.d });
 save(); render(); try { paintCur(); } catch (e) {} try { syncBar(); } catch (e) {}
 };
 window.__dmRecv = function (d) {
@@ -8227,8 +8227,8 @@ const r = dmClean(o); if (!r) return;
 const ph = (!r.p && !r.d && typeof o.ph === 'string' && o.ph.length <= 24) ? o.ph : '';
 const i = list.findIndex((x) => x.id === r.id);
 if (i < 0) { if (list.length < DM_MAX) { list.push(r); ch = true; if (!r.d && ((r.q === 1 && thirdCanSend()) || r.q === 3)) reqFresh = true; if (!r.d && !r.q && !isLocked(r)) fresh.push(r); if (ph) need.push({ id: r.id, ph: ph }); } }
-else if (r.rev > list[i].rev) { if (list[i].q && !r.q && !r.d) { act[r.id] = Date.now(); saveAct(); } const lp = list[i].p; if (ph && lp) { r.p = lp; if (dmPh(lp) !== ph) need.push({ id: r.id, ph: ph }); } else if (ph) need.push({ id: r.id, ph: ph }); list[i] = r; ch = true; }
-else if (ph && r.rev === list[i].rev && (!list[i].p || dmPh(list[i].p) !== ph)) need.push({ id: r.id, ph: ph });
+else if (r.rev > list[i].rev) { if (list[i].q && !r.q && !r.d) { act[r.id] = Date.now(); saveAct(); } const lp = list[i].p; if (ph && lp) { r.p = lp; if (dmPh(lp) !== ph) { dmPhPend[r.id] = ph; need.push({ id: r.id, ph: ph }); } else delete dmPhPend[r.id]; } else if (ph) { dmPhPend[r.id] = ph; need.push({ id: r.id, ph: ph }); } else delete dmPhPend[r.id]; list[i] = r; ch = true; }
+else if (ph && r.rev === list[i].rev && (!list[i].p || dmPhPend[r.id] === ph)) need.push({ id: r.id, ph: ph });
 });
 need.forEach((q) => { const k = q.id + ':' + q.ph; if (dmPhWait[k] && Date.now() - dmPhWait[k] < 120000) return; dmPhWait[k] = Date.now(); try { if (isConnected()) conn.send({ type: 'dm-photo-req', id: q.id, ph: q.ph }); } catch (e) {} });
 if (ch) { try { purge(); } catch (e) {} save(); render(); try { paintCur(); } catch (e) {} }
@@ -8867,7 +8867,7 @@ function upd(patch) {
 const i = list.findIndex((x) => x.id === cur);
 if (i < 0) return;
 const o = list[i];
-list[i] = Object.assign({}, o, { n: patch.n !== undefined ? patch.n : o.n, p: patch.p !== undefined ? patch.p : o.p, b: patch.b !== undefined ? patch.b : (o.b || ''), rev: Math.max(Date.now(), o.rev + 1), ai: o.ai ? 1 : 0, o: o.o === 0 ? 0 : (o.o === 2 ? 2 : 1), q: o.q || 0 });
+if (patch.p !== undefined) delete dmPhPend[o.id]; list[i] = Object.assign({}, o, { n: patch.n !== undefined ? patch.n : o.n, p: patch.p !== undefined ? patch.p : o.p, b: patch.b !== undefined ? patch.b : (o.b || ''), rev: Math.max(Date.now(), o.rev + 1), ai: o.ai ? 1 : 0, o: o.o === 0 ? 0 : (o.o === 2 ? 2 : 1), q: o.q || 0 });
 changed();
 paintCur();
 }
