@@ -7206,6 +7206,7 @@ if (cornerMode()) { setTimeout(f, 0); setTimeout(f, 120); }
 reopen = false;
 }
 function flagNew() { if (cover.classList.contains('show')) coverEye.classList.add('alert'); }
+window.__vnFlagEye = flagNew;
 try {
 new MutationObserver((muts) => {
 if (!cover.classList.contains('show')) return;
@@ -7832,6 +7833,7 @@ function bump(d, t) {
 if (d.msgId) { if (counted.indexOf(d.msgId) !== -1) return; counted.push(d.msgId); if (counted.length > 200) counted.shift(); }
 unread[t] = (unread[t] || 0) + 1;
 badgeOn = true;
+try { if (window.__vnFlagEye) window.__vnFlagEye(); } catch (e) {}
 yeniDmAt = Date.now();
 setCounts();
 try { updateBadges(); if (isMobileLayout() ? view === 'chat' : dkPage !== 'msg') if (!ctxId) restartBadgeBlink(newNotesBadge); } catch (e) {}
@@ -7878,6 +7880,7 @@ return o(d, ...rest);
 window.__dmRoute = function (d, h) {
 if (!isCtxMsg(d)) return false;
 const t = (typeof d.dm === 'string' && d.dm.length <= 40) ? d.dm : '';
+if (countable(d)) { try { if (window.__vnFlagEye) window.__vnFlagEye(); } catch (e) {} }
 if (t === ctxId) { if (t && countable(d) && !barShown()) bump(d, t); return false; }
 if (t && list.some((x) => x.id === t && x.d)) return true;
 if (d.type !== undefined && CTX_DROP[d.type]) return true;
@@ -8257,7 +8260,7 @@ else if (ph && r.rev === list[i].rev && (!list[i].p || dmPhPend[r.id] === ph)) n
 need.forEach((q) => { const k = q.id + ':' + q.ph; if (dmPhWait[k] && Date.now() - dmPhWait[k] < 120000) return; dmPhWait[k] = Date.now(); try { if (isConnected()) conn.send({ type: 'dm-photo-req', id: q.id, ph: q.ph }); } catch (e) {} });
 if (ch) { try { purge(); } catch (e) {} save(); render(); try { paintCur(); } catch (e) {} }
 fresh.forEach((r) => { try { bump({ msgId: 'dm-new:' + r.id }, r.id); } catch (e) {} });
-if (reqFresh) { reqNew = true; yeniDmAt = Date.now(); try { updateBadges(); if (isMobileLayout() ? view === 'chat' : dkPage !== 'msg') restartBadgeBlink(newNotesBadge); } catch (e) {} try { syncBarVis(); } catch (e) {} }
+if (reqFresh) { try { if (window.__vnFlagEye) window.__vnFlagEye(); } catch (e) {} reqNew = true; yeniDmAt = Date.now(); try { updateBadges(); if (isMobileLayout() ? view === 'chat' : dkPage !== 'msg') restartBadgeBlink(newNotesBadge); } catch (e) {} try { syncBarVis(); } catch (e) {} }
 try { const pn = d.pin; if (pn && typeof pn.id === 'string' && pn.id.length <= 40 && typeof pn.rev === 'number' && pn.rev > pinRev) { pinId = pn.id; pinRev = pn.rev; savePin(); render(); } } catch (e) {}
 if (!d.re) send(true);
 };
