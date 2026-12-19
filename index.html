@@ -8175,7 +8175,7 @@ function selfKey(c) { return (c.o ? '1' : '0') + '|' + c.n + '|' + c.b + '|' + c
 function mkSelfRow() {
 const c = selfChat(); const row = mkRow(c);
 row.classList.remove('locked'); row.classList.add('dm-self'); row.dataset.sk = selfKey(c);
-const ls = row.querySelector('.dm-last'); if (ls) { ls.dataset.k = 'self'; ls.textContent = 'Diğerlerinde Böyle Gözüküyorsun'; }
+const ls = row.querySelector('.dm-last'); if (ls) { ls.dataset.k = 'self'; ls.textContent = 'Böyle Gözüküyorsun'; }
 return row;
 }
 function refreshSelf() {
@@ -8404,20 +8404,20 @@ const bioBox = pf.querySelector('#dm-pf-bio'), bioTa = pf.querySelector('#dm-pf-
 function bioFit() { try { bioTa.style.height = 'auto'; bioTa.style.height = (bioTa.scrollHeight + 2) + 'px'; } catch (e) {} }
 function dmBioPaint(c) {
 if (c && c.g) { bioBox.style.display = 'none'; return; }
-const adm = notifCanSend();
+const adm = notifCanSend() && !(c && c.id === SELF_ID);
 bioTa.readOnly = !adm;
 bioTa.tabIndex = adm ? 0 : -1;
 bioBox.style.display = (adm || c.b) ? '' : 'none';
-if (document.activeElement !== bioTa) bioTa.value = c.b || '';
+if (document.activeElement !== bioTa) { bioTa.value = c.b || ''; bioTa._base = c.b || ''; }
 bioCnt.textContent = bioTa.value.length + '/150';
 bioCnt.style.display = adm ? '' : 'none';
 bioFit();
 }
 function dmBioCommit() {
-if (!notifCanSend() || !cur) return;
+if (!notifCanSend() || !cur || cur === SELF_ID) return;
 const c = curChat(); if (!c || c.g) return;
 const v = bioTa.value.replace(/\r\n?/g, '\n').slice(0, 150);
-if (v !== (c.b || '')) upd({ b: v });
+if (v !== (bioTa._base || '') && v !== (c.b || '')) { bioTa._base = v; upd({ b: v }); }
 }
 bioTa.addEventListener('input', () => { bioCnt.textContent = bioTa.value.length + '/150'; bioFit(); });
 bioTa.addEventListener('keydown', (e) => { if (e.key === 'Escape') { dmBioCommit(); return; } e.stopPropagation(); });
