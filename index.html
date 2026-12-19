@@ -5779,7 +5779,18 @@ if (nickInput.scrollWidth <= nickInput.clientWidth + 1) nickInput.scrollLeft = 0
 } catch (e) {}
 }
 ['input', 'focus', 'blur'].forEach((ev) => nickInput.addEventListener(ev, fitNick));
-nickInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); try { messageInput.focus(); } catch (er) {} } });
+nickInput.addEventListener('keydown', (e) => {
+if (e.key === 'ArrowUp' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && !e.isComposing && !editingId && messageInput.value === '') {
+const last = findLastEditableOwn();
+if (last) { e.preventDefault(); startEdit(last); }
+return;
+}
+if (e.key === 'Enter') {
+e.preventDefault();
+if (editingId && messageInput.value.trim() !== '') { sendMessage(); return; }
+try { messageInput.focus(); } catch (er) {}
+}
+});
 nickInput.addEventListener('input', () => { if (/[\r\n]/.test(nickInput.value)) nickInput.value = nickInput.value.replace(/[\r\n]+/g, ' '); });
 window.addEventListener('resize', fitNick);
 window.addEventListener('load', fitNick);
@@ -6644,9 +6655,21 @@ if (event.key !== 'Escape') return;
 if (confirmModal.classList.contains('show')) closeConfirm(false);
 else if (viewer.classList.contains('show')) closeViewer();
 });
+function keepArrowsInBox(el) {
+el.addEventListener('keydown', (e) => {
+if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+e.stopPropagation();
+try {
+const a = el.selectionStart, z = el.selectionEnd, n = el.value.length;
+if (a === z && ((e.key === 'ArrowUp' && a === 0) || (e.key === 'ArrowDown' && z === n))) e.preventDefault();
+} catch (er) {}
+});
+}
+keepArrowsInBox(messageInput);
+keepArrowsInBox(nickInput);
 messageInput.addEventListener('keydown', (event) => {
 if (event.key === 'ArrowUp' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey &&
-!editingId && messageInput.value === '') {
+!event.isComposing && !editingId && messageInput.value === '') {
 const last = findLastEditableOwn();
 if (last) { event.preventDefault(); startEdit(last); }
 return;
@@ -6834,6 +6857,7 @@ function startEdit(msgDiv) {
 if (messageInput.disabled) return;
 if (!msgDiv || !msgDiv._raw || msgDiv.dataset.mediaUrl || msgDiv.dataset.call === '1' || msgDiv.dataset.callcard === '1') return;
 if (editingId) { if (editingId === msgDiv.id) return; endEdit(); }
+const nickWasFocused = document.activeElement === nickInput;
 editingId = msgDiv.id;
 msgDiv.classList.add('editing');
 stopLive();
@@ -6848,7 +6872,9 @@ liveSpaceCount = liveSpaces(messageInput.value);
 replyBarText.innerText = 'Düzenleniyor...';
 replyBar.style.display = 'flex';
 adjustInputHeight();
-if (!messageInput.disabled) {
+if (nickWasFocused) {
+try { nickInput.focus(); const nl = nickInput.value.length; nickInput.setSelectionRange(nl, nl); } catch (e) {}
+} else if (!messageInput.disabled) {
 messageInput.focus();
 const l = messageInput.value.length;
 try { messageInput.setSelectionRange(l, l); } catch (e) {}
