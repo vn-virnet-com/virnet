@@ -2706,6 +2706,10 @@ poop: String.fromCodePoint(0x1f4a9)
 const HEART_KINDS = Object.keys(HEARTS);
 const HEART_GRID = ['red','white','blue','purple','black','growing','sparkle','broken','revolving','mending','sob','unamused','cool','devil','poop','skull','crossbones','love','brow','plead','thumb','thumbdown','heartshands','mid','wave'];
 const HEART_PICK = ['red', 'purple', 'white'];
+function getDblKind() {
+try { const k = localStorage.getItem('dblReact'); if (HEART_GRID.indexOf(k) !== -1) return k; } catch (e) {}
+return 'white';
+}
 function escapeHtml(s) {
 return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
@@ -11780,9 +11784,26 @@ react.className = 'lp-react';
 HEART_GRID.forEach((k) => {
 const hb = document.createElement('button');
 hb.type = 'button'; hb.textContent = HEARTS[k];
-if (k === cur) hb.classList.add('sel');
+if (k === getDblKind()) hb.classList.add('sel');
+let pick = null, held = false, px = 0, py = 0;
+const stop = () => { clearTimeout(pick); pick = null; };
+hb.addEventListener('pointerdown', (e) => {
+stop(); held = false; px = e.clientX; py = e.clientY;
+if (e.button !== 0) return;
+pick = setTimeout(() => {
+held = true;
+try { localStorage.setItem('dblReact', k); } catch (err) {}
+react.querySelectorAll('.sel').forEach((b) => b.classList.remove('sel'));
+hb.classList.add('sel');
+close(true);
+}, 450);
+});
+hb.addEventListener('pointermove', (e) => { if (Math.abs(e.clientX - px) > 10 || Math.abs(e.clientY - py) > 10) stop(); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => hb.addEventListener(t, stop));
+hb.addEventListener('touchend', (e) => { if (held && e.cancelable) e.preventDefault(); });
 hb.addEventListener('click', (e) => {
 e.stopPropagation();
+if (held) return;
 if (Date.now() - openedAt < 350) return;
 if (k === cur) removeMyReaction(m.id);
 else { if (cur) removeMyReaction(m.id); addReaction(m.id, k); }
@@ -11872,6 +11893,27 @@ wasFocused = document.activeElement === messageInput;
 open(m);
 });
 document.addEventListener('keydown', (e) => { if (ov && e.key === 'Escape') close(true); });
+let tapMsg = null, tapAt = 0, tapFocus = false;
+chatArea.addEventListener('click', (e) => {
+const t = e.target;
+if (!t || !t.closest || Date.now() - lpAt < 700) return;
+if (t.closest('button, a, input, textarea, select, audio, video, .react-core')) { tapMsg = null; return; }
+const m = t.closest('.msg') || (t === chatArea ? msgAtY(e.clientY) : null);
+if (!canOpen(m) || m.dataset.callcard === '1') { tapMsg = null; return; }
+const now = Date.now();
+if (m !== tapMsg || now - tapAt > 350) { tapMsg = m; tapAt = now; return; }
+tapMsg = null;
+e.stopPropagation();
+closeActs(null);
+addReaction(m.id, getDblKind());
+if (tapFocus) focusInputForReply();
+}, true);
+chatArea.addEventListener('pointerdown', () => {
+if (!tapMsg || Date.now() - tapAt > 350) tapFocus = document.activeElement === messageInput;
+}, true);
+chatArea.addEventListener('mousedown', (e) => {
+if (e.detail > 1 && !(e.target.closest && e.target.closest('input, textarea'))) e.preventDefault();
+}, true);
 window.addEventListener('orientationchange', () => close(false));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (ov && Date.now() - openedAt > 600) close(false); });
 })();
