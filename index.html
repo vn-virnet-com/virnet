@@ -342,6 +342,7 @@ transition: opacity 0.18s ease;
 .time-tag.tt-wait { opacity: 0; transition: none; }
 .msg.del-press .bubble { background: #d32f2f !important; transition: background-color 0.12s ease; }
 .msg.deleting { pointer-events: none; }
+body:not(.lv-admin) .msg:not(.own-msg) .msg-act.danger { display: none !important; }
 .msg.deleting .msg-foot { opacity: 0; transition: opacity 0.12s ease; }
 #input-area {
 flex: 0 0 auto; width: 100%; min-height: 72px;
@@ -3841,7 +3842,7 @@ if (own && !isMedia) {
 acts.appendChild(makeMsgAct('edit', 'Düzenle', MA_ICONS.edit, () => { msgDiv.classList.remove('acts-on'); if (msgDiv.isConnected && !editingId) startEdit(msgDiv); }));
 acts.appendChild(makeMsgAct('cancel-edit', 'Düzenlemeyi iptal et', MA_ICONS.close, () => { if (editingId === msgDiv.id) endEdit(); }));
 }
-if (own) {
+{
 const db = makeMsgAct('danger', 'Sil', MA_ICONS.del, () => {});
 let pressing = false;
 const inside = (e) => {
@@ -6756,16 +6757,19 @@ updateScrollBtn();
 }
 function deleteOwnMessage(id) {
 const el = document.getElementById(id);
-if (!el || el.dataset.callcard === '1' || !el.classList.contains('own-msg')) return;
+if (!el || el.dataset.callcard === '1') return;
+const own = el.classList.contains('own-msg');
+if (!own && (!notifCanSend() || (window.__gActive && window.__gActive()))) { el.classList.remove('del-press'); return; }
 if (!isConnected()) { el.classList.remove('del-press'); setStatus('Bağlı değil, mesaj silinemedi', false); return; }
-try { conn.send({ type: 'delete', msgId: id }); } catch (e) {}
+try { conn.send({ type: 'delete', msgId: id, all: notifCanSend() ? 1 : 0 }); } catch (e) {}
 outboxRemove(id);
 removeMessageFromUI(id);
 }
 function receiveDelete(d) {
 if (!d || typeof d.msgId !== 'string') return;
 const el = document.getElementById(d.msgId);
-if (el && (el.dataset.callcard === '1' || el.classList.contains('own-msg'))) return;
+if (el && (el.dataset.callcard === '1' || (el.classList.contains('own-msg') && d.all !== 1))) return;
+if (d.all === 1) { if (editingId === d.msgId) endEdit(); outboxRemove(d.msgId); }
 removeMessageFromUI(d.msgId);
 }
 function receiveEdit(d) {
