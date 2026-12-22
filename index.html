@@ -12500,11 +12500,11 @@ eye.click();
 }
 window.addEventListener('devicemotion', function (ev) {
 var g = ev.accelerationIncludingGravity; if (!g || g.z == null) return;
-var down = g.z < -7.5 && Math.abs(g.x || 0) < 4 && Math.abs(g.y || 0) < 4;
+var down = g.z < -7.3 && Math.abs(g.x || 0) < 5.2 && Math.abs(g.y || 0) < 4.8;
 if (down) {
 if (!since) since = Date.now();
-if (!fired && Date.now() - since > 350) { fired = true; hideNow(); }
-} else if (g.z > -3) { since = 0; fired = false; }
+if (!fired && Date.now() - since > 200) { fired = true; hideNow(); }
+} else { since = 0; if (g.z > -3) fired = false; }
 }, { passive: true });
 })();
 </script>
