@@ -7953,7 +7953,27 @@ rr.g = 1; rr.gm = Array.isArray(o.gm) ? o.gm.filter((x) => typeof x === 'string'
 const gxSeen = {};
 rr.gx = Array.isArray(o.gx) ? o.gx.filter((x) => { if (!x || typeof x.id !== 'string' || !x.id || x.id.length > 40 || typeof x.n !== 'string' || gxSeen[x.id] || rr.gm.indexOf(x.id) >= 0) return false; const nn = x.n.replace(/\s+/g, ' ').trim(); if (!nn) return false; gxSeen[x.id] = 1; return true; }).slice(0, 4 - rr.gm.length).map((x) => ({ id: x.id, n: x.n.replace(/\s+/g, ' ').trim().slice(0, 40), p: (typeof x.p === 'string' && x.p.indexOf('data:image/') === 0 && x.p.length <= DM_GX_PMAX) ? x.p : '' })) : [];
 }
+['nv', 'pv', 'bv', 'sv'].forEach((k) => { if (o.d !== 1 && typeof o[k] === 'number') rr[k] = o[k]; });
 return rr;
+}
+const DM_F = [['n', 'nv'], ['p', 'pv'], ['b', 'bv'], ['o', 'sv']];
+function dmStamp(o, nx) { DM_F.forEach(([f, s]) => { if (o[s]) nx[s] = o[s]; if ((o[f] || '') !== (nx[f] || '')) nx[s] = nx.rev; }); return nx; }
+function dmKey(c) { return JSON.stringify(Object.keys(c).sort().map((k) => [k, c[k]])); }
+/* Her alan kendi değişme zamanına göre birleşir: durum değişikliği biyografiyi, fotoğrafı ya da ismi ezemez. */
+function dmMerge(l, r, ph) {
+const top = r.rev > l.rev ? r : l;
+const m = Object.assign({}, top, { rev: Math.max(l.rev, r.rev) });
+let back = false, pend = dmPhPend[l.id] || '';
+DM_F.forEach(([f, s]) => {
+const a = l[s] || 0, b = r[s] || 0, w = a === b ? top : (b > a ? r : l);
+if (a > b) back = true;
+if (w[s]) m[s] = w[s];
+if (f !== 'p') { m[f] = w[f]; return; }
+if (w === l) { m.p = l.p; if (a === b && !l.p && ph) pend = ph; return; }
+if (!ph) { m.p = r.p; pend = ''; return; }
+m.p = l.p; pend = (l.p && dmPh(l.p) === ph) ? '' : ph;
+});
+return { m: m, pend: pend, back: back };
 }
 function dmPh(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return s.length.toString(36) + '-' + (h >>> 0).toString(36); }
 const dmPhWait = {};
@@ -8282,21 +8302,28 @@ save(); render(); try { paintCur(); } catch (e) {} try { syncBar(); } catch (e) 
 window.__dmRecv = function (d) {
 if (!d || !Array.isArray(d.list)) return;
 let ch = false;
-const fresh = [], need = []; let reqFresh = false;
+const fresh = [], need = []; let reqFresh = false, stale = false;
 d.list.slice(0, DM_MAX).forEach((o) => {
 const r = dmClean(o); if (!r) return;
 const ph = (!r.p && !r.d && typeof o.ph === 'string' && o.ph.length <= 24) ? o.ph : '';
 const i = list.findIndex((x) => x.id === r.id);
 if (i < 0) { if (list.length < DM_MAX) { list.push(r); ch = true; if (!r.d && ((r.q === 1 && thirdCanSend()) || r.q === 3)) reqFresh = true; if (!r.d && !r.q && !isLocked(r)) fresh.push(r); if (ph) need.push({ id: r.id, ph: ph }); } }
-else if (r.rev > list[i].rev) { if (list[i].q && !r.q && !r.d) { act[r.id] = Date.now(); saveAct(); } const lp = list[i].p; if (ph && lp) { r.p = lp; if (dmPh(lp) !== ph) { dmPhPend[r.id] = ph; need.push({ id: r.id, ph: ph }); } else delete dmPhPend[r.id]; } else if (ph) { dmPhPend[r.id] = ph; need.push({ id: r.id, ph: ph }); } else delete dmPhPend[r.id]; list[i] = r; ch = true; }
-else if (ph && r.rev === list[i].rev && (!list[i].p || dmPhPend[r.id] === ph)) need.push({ id: r.id, ph: ph });
+else if (list[i].d) { if (!r.d) stale = true; }
+else if (r.d) { r.rev = Math.max(r.rev, list[i].rev); delete dmPhPend[r.id]; list[i] = r; ch = true; }
+else {
+const l = list[i], x = dmMerge(l, r, ph);
+if (x.back) stale = true;
+if (l.q && !x.m.q) { act[r.id] = Date.now(); saveAct(); }
+if (x.pend) { dmPhPend[r.id] = x.pend; if (x.pend === ph) need.push({ id: r.id, ph: ph }); } else delete dmPhPend[r.id];
+if (dmKey(x.m) !== dmKey(l)) { list[i] = x.m; ch = true; }
+}
 });
 need.forEach((q) => { const k = q.id + ':' + q.ph; if (dmPhWait[k] && Date.now() - dmPhWait[k] < 120000) return; dmPhWait[k] = Date.now(); try { if (isConnected()) conn.send({ type: 'dm-photo-req', id: q.id, ph: q.ph }); } catch (e) {} });
 if (ch) { try { purge(); } catch (e) {} save(); render(); try { paintCur(); } catch (e) {} }
 fresh.forEach((r) => { try { bump({ msgId: 'dm-new:' + r.id }, r.id); } catch (e) {} });
 if (reqFresh) { try { if (window.__vnFlagEye) window.__vnFlagEye(); } catch (e) {} reqNew = true; yeniDmAt = Date.now(); try { updateBadges(); if (isMobileLayout() ? view === 'chat' : dkPage !== 'msg') restartBadgeBlink(newNotesBadge); } catch (e) {} try { syncBarVis(); } catch (e) {} }
 try { const pn = d.pin; if (pn && typeof pn.id === 'string' && pn.id.length <= 40 && typeof pn.rev === 'number' && pn.rev > pinRev) { pinId = pn.id; pinRev = pn.rev; savePin(); render(); } } catch (e) {}
-if (!d.re) send(true);
+if (!d.re || stale) send(true);
 };
 const dmStrip = document.createElement('div'); dmStrip.id = 'dm-strip';
 dmStrip.innerHTML = '<div class="dm-sh" id="dm-find"><input id="dm-find-in" type="text" placeholder="Listeden Bul" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Listeden Bul"></div><div class="dm-sh" id="dm-addw"><input id="dm-add-in" type="text" placeholder="Birini Ekle" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Birini Ekle"><span class="dm-ab"><button type="button" class="n" aria-label="Temizle" title="Temizle">' + SV_NO + '</button><button type="button" class="y" aria-label="İstek gönder" title="İstek gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div>';
@@ -8928,7 +8955,7 @@ function upd(patch) {
 const i = list.findIndex((x) => x.id === cur);
 if (i < 0) return;
 const o = list[i];
-if (patch.p !== undefined) delete dmPhPend[o.id]; list[i] = Object.assign({}, o, { n: patch.n !== undefined ? patch.n : o.n, p: patch.p !== undefined ? patch.p : o.p, b: patch.b !== undefined ? patch.b : (o.b || ''), rev: Math.max(Date.now(), o.rev + 1), ai: o.ai ? 1 : 0, o: o.o === 0 ? 0 : (o.o === 2 ? 2 : 1), q: o.q || 0 });
+if (patch.p !== undefined) delete dmPhPend[o.id]; list[i] = Object.assign({}, o, { n: patch.n !== undefined ? patch.n : o.n, p: patch.p !== undefined ? patch.p : o.p, b: patch.b !== undefined ? patch.b : (o.b || ''), rev: Math.max(Date.now(), o.rev + 1), ai: o.ai ? 1 : 0, o: o.o === 0 ? 0 : (o.o === 2 ? 2 : 1), q: o.q || 0 }); list[i] = dmStamp(o, list[i]);
 changed();
 paintCur();
 }
@@ -9057,7 +9084,7 @@ if (row.dataset.id === SELF_ID) { if (e.target.closest('.dm-av')) { cur = SELF_I
 { const yb = e.target.closest('.dm-rq button'); if (yb) { if (!yb.disabled) { if (row.classList.contains('out')) outAnswer(row.dataset.id, yb.classList.contains('y')); else reqAnswer(row.dataset.id, yb.classList.contains('y')); } return; } }
 if (e.target.closest('.dm-st') && notifCanSend()) {
 const i = list.findIndex((x) => x.id === row.dataset.id && !x.d);
-if (i >= 0) { const o = list[i]; list[i] = { id: o.id, n: o.n, p: o.p, b: o.b || '', ts: o.ts, rev: Math.max(Date.now(), o.rev + 1), ai: o.ai ? 1 : 0, o: o.o === 0 ? 1 : (o.o === 2 ? 0 : 2), q: o.q || 0 }; changedSt(); try { paintCur(); } catch (er) {} }
+if (i >= 0) { const o = list[i]; list[i] = { id: o.id, n: o.n, p: o.p, b: o.b || '', ts: o.ts, rev: Math.max(Date.now(), o.rev + 1), ai: o.ai ? 1 : 0, o: o.o === 0 ? 1 : (o.o === 2 ? 0 : 2), q: o.q || 0 }; list[i] = dmStamp(o, list[i]); changedSt(); try { paintCur(); } catch (er) {} }
 return;
 }
 if (e.target.closest('.dm-av')) {
@@ -9085,7 +9112,7 @@ if (!notifCanSend()) return;
 const i = list.findIndex((x) => x.id === cur && !x.d);
 if (i < 0) return;
 const o = list[i];
-list[i] = { id: o.id, n: o.n, p: o.p, b: o.b || '', ts: o.ts, rev: Math.max(Date.now(), o.rev + 1), ai: o.ai ? 1 : 0, o: o.o === 0 ? 1 : (o.o === 2 ? 0 : 2), q: o.q || 0 };
+list[i] = { id: o.id, n: o.n, p: o.p, b: o.b || '', ts: o.ts, rev: Math.max(Date.now(), o.rev + 1), ai: o.ai ? 1 : 0, o: o.o === 0 ? 1 : (o.o === 2 ? 0 : 2), q: o.q || 0 }; list[i] = dmStamp(o, list[i]);
 changedSt(); paintCur();
 });
 const delBtn = pf.querySelector('#dm-pf-del'); let delT = 0;
