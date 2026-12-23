@@ -180,6 +180,8 @@ font-size: 13.5px; color: var(--c-88);
 #chat-wrap { position: relative; }
 #vn-away-dot { display: none; position: absolute; top: calc(var(--vn-sb, 0px) + 4px); left: 4px; width: 6px; height: 6px; border-radius: 50%; background: #ff3b30; pointer-events: none; z-index: 6; }
 #vn-away-dot.show { display: block; }
+/* noktanın sağında, dikeyde ortalı: AFK, SC ya da BG */
+#vn-away-dot::after { content: attr(data-why); position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font: 700 8px/1 'Lexend', sans-serif; color: #ff3b30; white-space: nowrap; }
 #privacy-eye { position: absolute; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; color: var(--c-88); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 #privacy-eye.alert { color: var(--warn); animation: notes-blink 1s ease-in-out infinite; }
 #chat-wrap { flex: 1 1 auto; min-height: 0; position: relative; display: none; }
@@ -7339,9 +7341,9 @@ updateScrollBtn();
 } catch (e) {}
 }
 window.__vnCoverTrim = function () { try { if (!thirdCanSend()) return; vnTrimOnce(30); } catch (e) {} };
-window.__vnCoverSend = function (on) { try { if (!thirdCanSend() || !isConnected()) return; conn.send({ type: 'vncover', on: !!on }); } catch (e) {} };
+window.__vnCoverSend = function (on) { try { if (!on) window.__vnCoverWhy = ''; if (!thirdCanSend() || !isConnected()) return; conn.send({ type: 'vncover', on: !!on, why: window.__vnCoverWhy || '' }); } catch (e) {} };
 window.__vnCoverHello = function () { try { if (!thirdCanSend()) return; window.__vnCoverSend(vnCoverState()); } catch (e) {} };
-function receiveVnCover(d) { try { if (sessionStorage.getItem('pinLive') !== '1') return; const el = document.getElementById('vn-away-dot'); if (el) el.classList.toggle('show', !!(d && d.on === true)); } catch (e) {} }
+function receiveVnCover(d) { try { if (sessionStorage.getItem('pinLive') !== '1') return; const el = document.getElementById('vn-away-dot'); if (el) { el.classList.toggle('show', !!(d && d.on === true)); el.dataset.why = d && (d.why === 'AFK' || d.why === 'SC' || d.why === 'BG') ? d.why : ''; } } catch (e) {} }
 function persistQNote() {
 lsSet('qnoteText', qText);
 lsSet('qnoteRev', String(qRev));
@@ -10991,6 +10993,7 @@ modal.classList.remove('show');
 lastAct = Date.now();
 if (cover && cover.classList.contains('show')) return;
 try { if (window.__vnCoverTrim) window.__vnCoverTrim(); } catch (e) {}
+window.__vnCoverWhy = 'AFK';
 try { if (eyeBtn) eyeBtn.click(); } catch (e) {}
 }
 function alreadyHidden() {
@@ -12771,7 +12774,7 @@ bgHid = true;
 if (window.__vnCalClose) window.__vnCalClose(); if (window.__mxClose) window.__mxClose();
 if (document.documentElement.classList.contains('pin-locked')) return;
 var e = els();
-if (e.cover && !e.cover.classList.contains('show') && e.eye) e.eye.click();
+if (e.cover && !e.cover.classList.contains('show') && e.eye) { window.__vnCoverWhy = 'BG'; e.eye.click(); }
 } catch (err) {}
 };
 window.__vnFg = function () {
@@ -12793,6 +12796,7 @@ if (!cover || !eye || cover.classList.contains('show')) return;
 if (document.documentElement.classList.contains('pin-locked')) return;
 if (window.__mxClose) window.__mxClose();
 try { if (window.__vnCoverTrim) window.__vnCoverTrim(); } catch (e2) {}
+window.__vnCoverWhy = 'SC';
 eye.click();
 } catch (e) {}
 }
