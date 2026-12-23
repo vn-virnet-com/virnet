@@ -595,6 +595,8 @@ user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; trans
 #tool-pad .tb.tb-wide { width: auto; min-width: var(--tb-w); padding: 0 10px; gap: 5px; }
 #tool-pad #tb-leap { cursor: default; }
 #tool-pad #tb-leap:active { background: var(--c-22); }
+body.lv-admin #tool-pad #tb-leap { cursor: pointer; }
+body.lv-admin #input-wrapper.chat-off #tb-leap { pointer-events: auto; }
 .tb-txt { display: inline-block; font: 700 12px/1 'Lexend', system-ui, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
 @media (min-width: 769px) { .tb-txt { font-size: 13.5px; }  #tool-pad .tb.tb-wide { padding: 0 13px; } }
 #input-wrapper.chat-off #tb-cal { pointer-events: auto; }
@@ -11982,7 +11984,7 @@ i.addEventListener('keydown', onKey);
 dIn.value = '';
 ext.removeAttribute('inert'); ext.classList.add('open'); bar.classList.add('open');
 const toEnd = () => { try { const L = i.value.length; i.setSelectionRange(L, L); } catch (e) {} };
-try { i.focus(); } catch (e) {}
+try { i.focus({ preventScroll: true }); } catch (e) {}
 toEnd(); setTimeout(toEnd, 0);
 }
 function finish(apply) {
@@ -12019,6 +12021,21 @@ el.addEventListener('click', () => {
 if (!notifCanSend()) return;
 open();
 });
+/* 6687: mesaj kutusundaki leap sayısı profili açar ve leap düzenlemeyi başlatır */
+const tbL = document.getElementById('tb-leap');
+if (tbL) {
+tbL.addEventListener('pointerdown', (e) => { if (notifCanSend() && e.cancelable) e.preventDefault(); });
+tbL.addEventListener('mousedown', (e) => { if (notifCanSend()) e.preventDefault(); });
+tbL.addEventListener('click', (e) => {
+if (!notifCanSend()) return;
+e.preventDefault(); e.stopPropagation();
+if (isMobileLayout()) goPanel(2); else dkSetPage('prof');
+try { if (window.__pfDetClose) window.__pfDetClose(); } catch (err) {}
+const sc = document.getElementById('pf-scroll');
+if (sc) sc.scrollTop = 0;
+open();
+});
+}
 document.addEventListener('click', (e) => {
 if (!active) return;
 const path = (e.composedPath && e.composedPath()) || [];
