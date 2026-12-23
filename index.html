@@ -1929,7 +1929,17 @@ html.vn-fs #strip-stack { top: var(--vn-sb, 0px); }
 #tool-pad, #tool-pad * { touch-action: none !important; }
 </style>
 <style id="vn-motor">
-#tb-motor { display: none; order: 4; font: 700 20px/1 sans-serif; }
+#tb-motor { display: none; order: 4; }
+body.lv-admin #input-wrapper.chat-off :is(#tb-plus, #tb-motor) { pointer-events: auto; }
+.ai-card { width: 200px; max-width: 100%; }
+.ai-card .ai-box { align-self: stretch; border: 1px solid var(--yt-a28); border-radius: 14px; background: var(--yt-a12); overflow: hidden; }
+.ai-card .ai-box button, .ai-card .ai-go { display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 10px; border: 0; background: transparent; color: var(--c-fff); font: 600 13.5px/1.2 'Lexend', sans-serif; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ai-card .ai-list { display: none; }
+.ai-card .ai-box.open .ai-list { display: block; }
+.ai-card .ai-list button { border-top: 1px solid var(--yt-a20); font-weight: 500; }
+.ai-card .ai-list button.on { background: var(--yt-a28); font-weight: 700; }
+.ai-card .ai-go { align-self: stretch; border: 1px solid var(--yt-a28); border-radius: 14px; background: color-mix(in srgb, var(--ok) 55%, transparent); transition: opacity .2s; }
+.ai-card .ai-go:disabled { opacity: .35; cursor: default; }
 body.lv-admin #tool-pad.tp-plus > .tb-grp > #tb-motor#tb-motor#tb-motor#tb-motor#tb-motor#tb-motor { display: flex !important; align-items: center; justify-content: center; }
 #motor-modal { position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
 #motor-modal.show { display: flex; }
@@ -2186,7 +2196,7 @@ else { root.classList.add('pin-locked'); }
         <button type="button" class="tb" id="tb-call" aria-label="Ara"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span class="cl-name" aria-hidden="true"></span></button>
       </div>
       <div class="tb-grp">
-        <button type="button" class="tb" id="tb-motor" aria-label="Motor">∆</button>
+        <button type="button" class="tb" id="tb-motor" aria-label="Motor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 20.5 19h-17z"/></svg></button>
         <div id="mic-wrap">
           <div id="rec-ext"><button type="button" class="rx" id="rec-trash" aria-label="Kaydı sil"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button><span class="rx" id="rec-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></div>
           <button type="button" class="tb" id="mic-btn" aria-label="Ses kaydet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
@@ -10226,7 +10236,10 @@ lastMsg = m;
 inMain(() => { chatArea.appendChild(m); chatArea.scrollTop = chatArea.scrollHeight; });
 return m;
 }
-const mins = () => 'TAS: ' + Math.max(1, Math.ceil((st.end - Date.now()) / 60000)) + ' dakika';
+const mins = () => {
+const t = Math.max(1, Math.ceil((st.end - Date.now()) / 1000)), d = Math.floor(t / 60);
+return 'TÇS: ' + (d ? d + ' dk. ' : '') + (t % 60) + ' sn.';
+};
 function show() {
 if (cdMsg) { cdMsg.remove(); cdMsg = null; }
 if (st.s === 'cd') cdMsg = post(card('Motor Çalıştırılıyor', 'o', mins()));
@@ -10259,8 +10272,84 @@ function send() {
 if (st.rev && isConnected()) { try { conn.send({ type: 'motor', s: st.s, left: Math.max(0, st.end - Date.now()), rev: st.rev }); } catch (e) {} }
 }
 function set(s, ms) { st = { s: s, end: ms ? Date.now() + ms : 0, rev: Date.now() }; apply(); send(); }
-window.__motorHello = send;
+/* ===== AI-MOT ===== */
+const AI_MODES = ['Pasif', 'Pasif-orta', 'Orta', 'Orta-agresif', 'Agresif'], AI_MS = 30000;
+let aiWait = null, aiFail = null, aiOut = null, aiSeen = 0;
+function aiPost(el) { const k = lastMsg, m = post(el); lastMsg = k; return m; }
+function aiResult(mode) {
+const c = card(mode ? 'AI-MOT Çalışıyor' : 'AI-MOT Çalıştırılmadı', mode ? 'g' : 'r');
+if (mode) { const f = document.createElement('div'); f.className = 'call-foot'; f.textContent = mode; c.appendChild(f); }
+return aiPost(c);
+}
+function aiFlush() {
+if (!aiOut || !isConnected()) return;
+try { conn.send(aiOut); aiOut = null; } catch (e) {}
+}
+/* 3828: seçim yapıldı ya da süre doldu */
+function aiFinish(mode) {
+if (!aiWait || !aiWait.pick) return;
+const id = aiWait.id;
+aiWait.el.remove(); aiWait = null;
+aiResult(mode);
+aiOut = mode ? { type: 'motor', s: 'ai-run', id: id, mode: mode } : { type: 'motor', s: 'ai-no', id: id };
+aiFlush();
+}
+function aiPicker() {
+const c = card('AI-MOT', 'b'); c.classList.add('ai-card');
+const box2 = document.createElement('div'); box2.className = 'ai-box';
+const mk = (cls, text) => { const b = document.createElement('button'); b.type = 'button'; if (cls) b.className = cls; b.textContent = text; return b; };
+const head = mk('', 'Tıkla ve Seç'), list = document.createElement('div'), go = mk('ai-go', 'Çalıştır');
+list.className = 'ai-list'; go.disabled = true;
+let mode = '';
+const stick = (fn) => { const low = chatArea.scrollHeight - chatArea.scrollTop - chatArea.clientHeight < 60; fn(); if (low) chatArea.scrollTop = chatArea.scrollHeight; };
+AI_MODES.forEach((name) => {
+const b = mk('', name);
+b.addEventListener('click', (e) => {
+e.stopPropagation(); mode = name; head.textContent = name; go.disabled = false;
+Array.prototype.forEach.call(list.children, (x) => x.classList.toggle('on', x === b));
+box2.classList.remove('open');
+});
+list.appendChild(b);
+});
+head.addEventListener('click', (e) => { e.stopPropagation(); stick(() => box2.classList.toggle('open')); });
+go.addEventListener('click', (e) => { e.stopPropagation(); if (mode) aiFinish(mode); });
+box2.appendChild(head); box2.appendChild(list); c.appendChild(box2); c.appendChild(go);
+return c;
+}
+/* 6687: seçim isteği gönder */
+function aiAsk() {
+if (aiWait || !isConnected()) return;
+const id = Date.now();
+try { conn.send({ type: 'motor', s: 'ai-ask', id: id }); } catch (e) { return; }
+aiFail = null;
+aiWait = { id: id, end: id + AI_MS + 5000, el: aiPost(card('AI-MOT', 'o', 'Karşı Taraf Seçiyor')) };
+}
+function aiRx(d) {
+if (d.s === 'ai-ask') {
+if (admin() || d.id === aiSeen) return;
+aiSeen = d.id;
+if (aiWait) aiWait.el.remove();
+aiWait = { id: d.id, pick: true, end: Date.now() + AI_MS, el: aiPost(aiPicker()) };
+return;
+}
+if (!admin()) return;
+const hit = aiWait && aiWait.id === d.id ? aiWait : (aiFail && aiFail.id === d.id ? aiFail : null);
+if (!hit) return;
+hit.el.remove(); aiWait = null; aiFail = null;
+aiResult(d.s === 'ai-run' && AI_MODES.indexOf(d.mode) !== -1 ? d.mode : '');
+}
+function aiTick() {
+if (!aiWait) return;
+if (Date.now() >= aiWait.end) {
+if (aiWait.pick) { aiFinish(''); return; }
+const id = aiWait.id;
+aiWait.el.remove(); aiWait = null;
+aiFail = { id: id, el: aiResult('') };
+} else if (!aiWait.el.parentNode) inMain(() => { chatArea.appendChild(aiWait.el); });
+}
+window.__motorHello = () => { send(); aiFlush(); };
 window.__motorRx = (d) => {
+if (d.s === 'ai-ask' || d.s === 'ai-run' || d.s === 'ai-no') { aiRx(d); return; }
 if (d.s === 'freeze') { if (!admin()) { const k = lastMsg; post(card('Motor Şu Anda Yavaş', 'b')); lastMsg = k; } return; }
 if (!(d.rev >= st.rev) || ['cd', 'on', 'cancel', 'stop', 'hold'].indexOf(d.s) === -1) return;
 if (d.rev === st.rev && (st.s === d.s || (st.s === 'on' && d.s === 'cd'))) return;
@@ -10271,10 +10360,11 @@ if (ready() && st.rev && ['cd', 'on', 'hold'].indexOf(st.s) !== -1 && lastMsg &&
 }
 setInterval(() => {
 restore();
+aiTick();
 if (st.s !== 'cd') return;
 if (Date.now() >= st.end) { st.s = 'on'; apply(); send(); }
-else if (cdMsg) cdMsg.querySelector('.call-title').textContent = mins();
-}, 1000);
+else if (cdMsg) { const el = cdMsg.querySelector('.call-title'), v = mins(); if (el.textContent !== v) el.textContent = v; }
+}, 200);
 const glow = document.createElement('div'); glow.id = 'motor-glow';
 document.getElementById('chat-wrap').prepend(glow);
 const dotArea = document.getElementById('chat-area');
@@ -10308,6 +10398,7 @@ btn('Motoru Dondur', () => {
 close(); const k = lastMsg; post(card('Motor Şu Anda Yavaş', 'b')); lastMsg = k;
 if (isConnected()) { try { conn.send({ type: 'motor', s: 'freeze' }); } catch (e) {} }
 });
+btn('AI-MOT', () => { close(); aiAsk(); }).disabled = !!aiWait || !isConnected();
 btn('Vazgeç', close);
 modal.classList.add('show');
 });
@@ -10319,26 +10410,31 @@ const ic = document.querySelector('#tb-photo svg').cloneNode(true); ic.classList
 window.addEventListener('pin-level', apply);
 setTimeout(apply, 0);
 /* Telefonun durum çubuğu: gradyanın en üst rengiyle aynı (yalnızca mobil, sohbet ekranı) */
-let topKey = '', topOn = false, topGlow = false;
-function syncTop() {
+let topKey = '', topVis = 0, topAt = 0, topRaf = 0;
+function syncTop() { if (!topRaf) topRaf = requestAnimationFrame(topFrame); }
+/* CSS gradyanının o anki saydamlığı her karede okunur; çubuk ayrı bir animasyon yapmaz */
+function topFrame(now) {
+topRaf = 0;
 const V = window.VNApp;
 if (!V || typeof V.setTopColor !== 'function') return;
 const meta = document.getElementById('meta-theme');
 const base = (meta && meta.getAttribute('content')) || '#000000';
-const glowing = document.body.classList.contains('motor-glow');
+const op = parseFloat(getComputedStyle(glow).opacity) || 0;
 const covered = document.documentElement.classList.contains('pin-locked') || ['viewer', 'privacy-cover', 'dm-pf', 'dm-pv'].some((id) => { const el = document.getElementById(id); return !!el && el.classList.contains('show'); });
-const on = glowing && !covered && isMobileLayout() && view === 'chat';
-const key = base + (on ? '1' : '0');
-if (key === topKey) return;
-const ms = glowing !== topGlow ? 2500 : 200;
-topKey = key; topGlow = glowing;
-if (!on && !topOn) return;
-topOn = on;
+const want = !covered && isMobileLayout() && view === 'chat' ? 1 : 0;
+const step = (topAt ? Math.min(now - topAt, 50) : 16) / 200;
+topVis = op === 0 ? want : (want > topVis ? Math.min(want, topVis + step) : Math.max(want, topVis - step));
+const a = .26 * op * topVis;
 const n = parseInt(base.slice(1), 16);
-const mix = [255, 214, 40].map((c, i) => Math.round(c * .26 + ((n >> (16 - 8 * i)) & 255) * .74));
-try { V.setTopColor(on ? '#' + mix.map((v) => v.toString(16).padStart(2, '0')).join('') : base, ms); } catch (e) {}
+const hex = '#' + [255, 214, 40].map((c, i) => Math.round(c * a + ((n >> (16 - 8 * i)) & 255) * (1 - a)).toString(16).padStart(2, '0')).join('');
+const key = base + (a > 0 ? hex : '');
+if (key !== topKey && (topKey || a > 0)) { topKey = key; try { V.setTopColor(a > 0 ? hex : base, 0); } catch (e) {} }
+const busy = topVis !== want || (op > 0 && op < 1) || document.body.classList.contains('motor-glow') !== (op === 1);
+topAt = busy ? now : 0;
+if (busy) syncTop();
 }
 window.addEventListener('vn-view', syncTop);
+new MutationObserver(syncTop).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 setInterval(syncTop, 200);
 })();
 (function initPlusStrip() {
