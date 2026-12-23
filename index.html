@@ -4487,6 +4487,7 @@ let chMsgs;
 while ((chMsgs = chatArea.querySelectorAll('.msg:not(.live-msg):not(.typing-msg)')).length > 200) {
 const oldest = chMsgs[0];
 if (oldest.dataset && oldest.dataset.mediaUrl) { try { URL.revokeObjectURL(oldest.dataset.mediaUrl); } catch (e) {} }
+oldest.dataset.trimmed = '1';
 chatArea.removeChild(oldest);
 }
 layoutNicks();
@@ -10407,7 +10408,7 @@ if (d.rev === st.rev && (st.s === d.s || (st.s === 'on' && d.s === 'cd'))) retur
 st = { s: d.s, end: Date.now() + (Number(d.left) || 0), rev: d.rev, ai: d.ai && ['cd', 'on', 'hold'].indexOf(d.s) !== -1 ? 1 : 0 }; apply();
 };
 function restore() {
-if (ready() && st.rev && ['cd', 'on', 'hold'].indexOf(st.s) !== -1 && lastMsg && !lastMsg.parentNode) { cdMsg = null; show(); }
+if (ready() && st.rev && ['cd', 'on', 'hold'].indexOf(st.s) !== -1 && lastMsg && !lastMsg.parentNode && !lastMsg.dataset.trimmed) { cdMsg = null; show(); }
 }
 setInterval(() => {
 restore();
