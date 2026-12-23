@@ -1445,12 +1445,14 @@ touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 #bp-tabs-in.drag #bp-pill { transition: none; }
 @media (max-width: 768px) {
 .bp-cmd { display: flex; order: -1; }
-#app > #bp-tabs { position: relative; left: auto; right: auto; bottom: auto; flex: 0 0 auto; width: 100%; height: calc(var(--bp-tabs-h, 44px) + env(safe-area-inset-bottom, 0px)); padding: 0 0 env(safe-area-inset-bottom, 0px); border-radius: 0; z-index: 5; }
+#app > #bp-tabs { position: relative; left: auto; right: auto; bottom: auto; flex: 0 0 auto; width: 100%; height: calc(66px + env(safe-area-inset-bottom, 0px)); padding: 6px 14px calc(12px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 0; background: var(--c-000); z-index: 5; }
 #app > #bp-tabs { display: none; }
 #app > #panes[style*="display: block"] ~ #bp-tabs { display: block; }
 body.kb-open #app > #panes ~ #bp-tabs { display: none; }
-#app > #bp-tabs #bp-tabs-in { border: 0; border-radius: 0; }
-#app > #bp-tabs #bp-pill { width: calc((100% - 4px) / 4); border-radius: var(--r-sm); }
+#app > #bp-tabs #bp-tabs-in { padding: 0; border: 1px solid var(--c-33); border-radius: 999px; overflow: hidden; box-shadow: 0 4px 14px rgba(var(--sh),0.5); }
+#app > #bp-tabs .bp-tab:not(.bp-cmd) { border-left: 1px solid var(--c-3c); }
+#app > #bp-tabs #bp-pill { top: 0; bottom: 0; left: 0; width: 25%; border-radius: 0; box-shadow: none; }
+.bp-cmd-t { font-size: 15px; font-weight: 700; letter-spacing: .5px; pointer-events: none; }
 #bell-pop #bp-clip, #bell-pop.composing #bp-clip { bottom: 0; }
 }
 #dk-tabs { display: none; }
@@ -2303,7 +2305,7 @@ else { root.classList.add('pin-locked'); }
   </div>
   </div>
   </div>
-  <div id="bp-tabs"><div id="bp-tabs-in"><div id="bp-pill"></div><button type="button" class="bp-tab on" data-p="0" aria-label="Bildirim" title="Bildirim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bp-dot"></span></button><button type="button" class="bp-tab" data-p="1" aria-label="Profil" title="Profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg><span class="bp-dot"></span></button><button type="button" class="bp-tab" data-p="2" aria-label="Mesajlar" title="Mesajlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="bp-dot"></span></button><button type="button" class="bp-tab bp-cmd" data-p="chat" aria-label="CMD (sohbet)" title="CMD"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><text x="12" y="15" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor" stroke="none" font-family="Lexend,Arial,sans-serif">CMD</text></svg><span class="bp-dot"></span></button></div></div>
+  <div id="bp-tabs"><div id="bp-tabs-in"><div id="bp-pill"></div><button type="button" class="bp-tab on" data-p="0" aria-label="Bildirim" title="Bildirim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bp-dot"></span></button><button type="button" class="bp-tab" data-p="1" aria-label="Profil" title="Profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg><span class="bp-dot"></span></button><button type="button" class="bp-tab" data-p="2" aria-label="Mesajlar" title="Mesajlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="bp-dot"></span></button><button type="button" class="bp-tab bp-cmd" data-p="chat" aria-label="CMD (sohbet)" title="CMD"><span class="bp-cmd-t">CMD</span><span class="bp-dot"></span></button></div></div>
 </div>
   <div id="new-msg-badge" class="new-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"></polyline></svg><span>Yeni</span></div>
 </div>
@@ -12914,6 +12916,7 @@ html #vn-sysbar .vs-lw > #vc-pill.show.vc-out { animation: vcOut .28s cubic-bezi
 .dm-sh:focus-within { border-color: var(--accent); }
 .dm-sh input { display: block; width: 100%; height: 100%; margin: 0; padding: 0 14px; border: 0; background: transparent; box-sizing: border-box; color: var(--c-fff); outline: none; font-family: 'Lexend', sans-serif; font-size: 15px; font-weight: 300; border-radius: 999px; caret-color: var(--accent); }
 .dm-sh input::placeholder { color: var(--c-55); }
+.dm-sh input:placeholder-shown { text-align: center; }
 .dm-ab { display: none; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); gap: 4px; align-items: center; }
 #dm-addw.has .dm-ab { display: flex; }
 #dm-addw.has input { padding-right: 76px; }
