@@ -1925,6 +1925,26 @@ html.vn-fs #strip-stack { top: var(--vn-sb, 0px); }
 @media (min-width: 769px) { html.vn-fs #strip-stack { background: transparent; } }
 #tool-pad, #tool-pad * { touch-action: none !important; }
 </style>
+<style id="vn-motor">
+#tb-motor { display: none; order: 4; font: 700 20px/1 sans-serif; }
+body.lv-admin #tool-pad.tp-plus > .tb-grp > #tb-motor#tb-motor#tb-motor#tb-motor#tb-motor#tb-motor { display: flex !important; align-items: center; justify-content: center; }
+#motor-modal { position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
+#motor-modal.show { display: flex; }
+#motor-modal .mm-box { display: flex; flex-direction: column; gap: 10px; width: min(280px, 86vw); padding: 16px; border-radius: 18px; background: var(--c-22, #222); color: var(--c-fff, #fff); }
+#motor-modal :is(button, input) { font: 600 15px/1.2 'Lexend', sans-serif; padding: 12px; border-radius: 12px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; text-align: center; }
+#motor-modal button:disabled { opacity: .3; }
+.call-card[data-tone="b"] { --tc: #3b9dff; --tk: 28%; border-color: #3b9dff; }
+:root { --motor-glow: linear-gradient(to bottom, rgba(255,214,40,.26), rgba(255,214,40,.12) 45%, rgba(255,214,40,.035) 75%, rgba(255,214,40,0)); }
+#motor-glow { position: absolute; left: 0; right: 0; top: 0; height: 15vh; height: 15dvh; z-index: 0; pointer-events: none; background: var(--motor-glow); opacity: 0; transition: opacity 2.5s ease; }
+html.vn-fs { --motor-glow: linear-gradient(to bottom, rgba(255,214,40,.38), rgba(255,214,40,.21) 40%, rgba(255,214,40,.08) 72%, rgba(255,214,40,0)); }
+body.motor-glow #motor-glow { opacity: 1; }
+body.motor-glow .msg.dot-msg .bubble::before { content: ''; position: absolute; inset: 0; z-index: 1; box-sizing: border-box; pointer-events: none; border-radius: inherit; background: color-mix(in srgb, var(--c-000) 40%, transparent); border: 1.5px dashed color-mix(in srgb, var(--c-fff) 55%, transparent); }
+.motor-wrap { display: flex; flex-direction: column; gap: 8px; }
+body.motor-lock :is(.bp-tab[data-p="2"], .dk-tab[data-d="msg"], #tb-call) { opacity: .3 !important; pointer-events: none !important; }
+#tb-plus .ic-m { display: none; }
+body.motor-lock #tool-pad #tb-plus > svg { display: none !important; }
+body.motor-lock #tool-pad #tb-plus > svg.ic-m { display: block !important; }
+</style>
 </head>
 <body>
 <div id="pin-lock" class="show" role="dialog" aria-modal="true" aria-label="PIN">
@@ -2161,6 +2181,7 @@ else { root.classList.add('pin-locked'); }
         <button type="button" class="tb" id="tb-call" aria-label="Ara"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span class="cl-name" aria-hidden="true"></span></button>
       </div>
       <div class="tb-grp">
+        <button type="button" class="tb" id="tb-motor" aria-label="Motor">∆</button>
         <div id="mic-wrap">
           <div id="rec-ext"><button type="button" class="rx" id="rec-trash" aria-label="Kaydı sil"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button><span class="rx" id="rec-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></div>
           <button type="button" class="tb" id="mic-btn" aria-label="Ses kaydet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
@@ -3460,6 +3481,7 @@ try { if (window.__dmHello) window.__dmHello(); } catch (e) {}
 flushNotifOutbox();
 flushOutbox(true);
 try { callResendStates(); } catch (e) {}
+try { if (window.__motorHello) window.__motorHello(); } catch (e) {}
 try { dialResendStates(); } catch (e) {}
 try { vcSendSync(); } catch (e) {}
 if (pingInterval) clearInterval(pingInterval);
@@ -3519,6 +3541,7 @@ if (data.type === 'cal' || data.type === 'cal-hello') { try { if (window.__calRe
 if (data.type === 'notif') { receiveNotif(data); return; }
 if (data.type === 'notif-del') { receiveNotifDel(data); return; }
 if (data.type === 'notif-ack') { receiveNotifAck(data); return; }
+if (data.type === 'motor') { if (window.__motorRx) window.__motorRx(data); return; }
 if (data.type === 'call-state') { receiveCallState(data); return; }
 if (data.type === 'dial-state') { receiveDialState(data); return; }
 if (data.type === 'dial-name') { receiveDialName(data); return; }
@@ -7663,6 +7686,7 @@ setTimeout(() => { const l = document.getElementById('bp-list'); if (l) { try { 
 function bpMarkUnread(i, tgt) { try { noteIncomingNotif(i); } catch (e) {} bpLastNew = { page: i, tgt: tgt || null }; if (i === bpPage) return; bpUnread[i] = true; bpDots(); }
 function bpSetPage(p, instant) {
 if (!isMobileLayout()) return;
+if (window.__motorLock && p === 2) p = 1;
 p = Math.max(0, Math.min(BP_PAGES - 1, p));
 if (instant) bellPop.classList.add('no-anim');
 bpPage = p;
@@ -7771,7 +7795,7 @@ bpSetPage(bpPage, true);
 let dkPage = (lsGet('dkPage') === 'msg') ? 'msg' : 'prof';
 function dkSetPage(which) {
 if (isMobileLayout()) return;
-const msgp = (which === 'msg');
+const msgp = (which === 'msg') && !window.__motorLock;
 dkPage = msgp ? 'msg' : 'prof';
 document.body.classList.toggle('dk-msg', msgp);
 const dk = document.getElementById('dk-tabs');
@@ -7876,6 +7900,7 @@ try { updateBadges(); if (isMobileLayout() ? view === 'chat' : dkPage !== 'msg')
 try { syncBarVis(); } catch (e) {}
 }
 window.__dmBadge = function () {
+if (window.__motorLock) return false;
 if (!isMobileLayout() && dkPage === 'msg') { badgeOn = false; reqNew = false; }
 if (reqNew && isMobileLayout() && view === 'notes' && bpPage === 2) reqNew = false;
 if (reqNew) { let pend = false; try { pend = (thirdCanSend() && list.some((x) => !x.d && x.q === 1)) || list.some((x) => !x.d && x.q === 3); } catch (e) {} if (!pend) reqNew = false; }
@@ -9014,6 +9039,7 @@ function viewNoAnim(v) {
 try { slider.style.transition = 'none'; setView(v); void slider.offsetWidth; } finally { slider.style.transition = ''; }
 }
 function enterDm(id) {
+if (window.__motorLock) return;
 if (id === SELF_ID) { closeAll(); enterCtx(SELF_ID); try { if (isMobileLayout()) viewNoAnim('chat'); } catch (e) {} syncBarVis(); return; }
 if (!list.some((x) => x.id === id && !x.d && !x.q && !isLocked(x))) return;
 closeAll();
@@ -10034,7 +10060,7 @@ const FIELD = 'input, textarea, select, [contenteditable="true"], [contenteditab
 const isField = (el) => !!(el && el.closest && el.closest(FIELD));
 function overlayOpen() {
 if (document.documentElement.classList.contains('pin-locked')) return true;
-const ids = ['viewer', 'confirm-modal', 'photo-src-modal', 'call-modal', 'reset-modal', 'refresh-modal', 'nolink-modal', 'codes-modal', 'stor-modal', 'idle-modal', 'privacy-cover', 'dm-pf', 'dm-pv'];
+const ids = ['viewer', 'confirm-modal', 'photo-src-modal', 'call-modal', 'motor-modal', 'reset-modal', 'refresh-modal', 'nolink-modal', 'codes-modal', 'stor-modal', 'idle-modal', 'privacy-cover', 'dm-pf', 'dm-pv'];
 for (let i = 0; i < ids.length; i++) { const el = document.getElementById(ids[i]); if (el && el.classList.contains('show')) return true; }
 if (document.getElementById('bp-compose').classList.contains('show')) return true;
 if (popEditing || window.__onoteEditing) return true;
@@ -10170,6 +10196,121 @@ lsSet(LIVE_KEY, val);
 apply(val, false);
 return true;
 };
+})();
+(function initMotor() {
+const KEY = 'vnMotor';
+let st = { s: 'off', end: 0, rev: 0 }, cdMsg = null, shown = 0, lastMsg = null;
+try { const o = JSON.parse(lsGet(KEY) || 'null'); if (o && o.s) st = o; } catch (e) {}
+const admin = () => notifCanSend();
+const inMain = (fn) => { if (window.__dmWith) window.__dmWith('', fn); else fn(); };
+function card(title, tone) {
+const c = document.createElement('div'); c.className = 'call-card';
+if (tone) c.dataset.tone = tone;
+const t = document.createElement('div'); t.className = 'call-title'; t.textContent = title; c.appendChild(t);
+return c;
+}
+function post(cards) {
+const m = document.createElement('div'); m.className = 'msg no-nick' + (admin() ? ' own-msg' : ''); m.dataset.callcard = '1';
+const b = document.createElement('div'); b.className = 'bubble';
+const body = document.createElement('div'); body.className = 'msg-body call-body motor-wrap';
+cards.forEach((c) => body.appendChild(c));
+b.appendChild(body); m.appendChild(b);
+lastMsg = m;
+inMain(() => { chatArea.appendChild(m); chatArea.scrollTop = chatArea.scrollHeight; });
+return m;
+}
+const mins = () => 'TAS: ' + Math.max(1, Math.ceil((st.end - Date.now()) / 60000)) + ' dakika';
+function show() {
+if (cdMsg) { cdMsg.remove(); cdMsg = null; }
+if (st.s === 'cd') cdMsg = post([card('Motor Çalıştırılıyor'), card(mins(), 'o')]);
+else if (st.s === 'on') post([card('Motor Çalışıyor', 'g')]);
+else if (st.s === 'cancel') post([card('Motor İptal Edildi', 'r')]);
+else if (st.s === 'stop') post([card('Motor Duraklatıldı', 'r')]);
+else if (st.s === 'hold') post([card('Motor Beklemede', 'o')]);
+}
+function lock() {
+const v = st.s === 'on' && thirdCanSend(), was = !!window.__motorLock;
+window.__motorLock = v;
+document.body.classList.toggle('motor-glow', st.s === 'on');
+document.body.classList.toggle('motor-lock', v);
+if (v && !was) {
+try { if (window.__dmCtx && window.__dmCtx()) window.__dmGo(''); } catch (e) {}
+try { if (isMobileLayout()) { if (view !== 'chat') setView('chat'); } else dkSetPage('prof'); } catch (e) {}
+try { if (window.__plusClose) window.__plusClose(null, true); } catch (e) {}
+}
+if (v !== was) { try { updateBadges(); if (!v) restartBadgeBlink(newNotesBadge); } catch (e) {} }
+}
+function ready() { try { return sessionStorage.getItem('pinOk') === '1'; } catch (e) { return false; } }
+function apply() {
+lsSet(KEY, JSON.stringify(st));
+if (!ready()) return;
+lock();
+const sig = st.rev + st.s;
+if (st.rev && sig !== shown) { shown = sig; show(); }
+}
+function send() {
+if (st.rev && isConnected()) { try { conn.send({ type: 'motor', s: st.s, left: Math.max(0, st.end - Date.now()), rev: st.rev }); } catch (e) {} }
+}
+function set(s, ms) { st = { s: s, end: ms ? Date.now() + ms : 0, rev: Date.now() }; apply(); send(); }
+window.__motorHello = send;
+window.__motorRx = (d) => {
+if (d.s === 'freeze') { if (!admin()) { const k = lastMsg; post([card('Motor Şu Anda Yavaş', 'b')]); lastMsg = k; } return; }
+if (!(d.rev >= st.rev) || ['cd', 'on', 'cancel', 'stop', 'hold'].indexOf(d.s) === -1) return;
+if (d.rev === st.rev && (st.s === d.s || (st.s === 'on' && d.s === 'cd'))) return;
+st = { s: d.s, end: Date.now() + (Number(d.left) || 0), rev: d.rev }; apply();
+};
+function restore() {
+if (ready() && st.rev && ['cd', 'on', 'hold'].indexOf(st.s) !== -1 && lastMsg && !lastMsg.parentNode) { cdMsg = null; show(); }
+}
+setInterval(() => {
+restore();
+if (st.s !== 'cd') return;
+if (Date.now() >= st.end) { st.s = 'on'; apply(); send(); }
+else if (cdMsg) cdMsg.querySelector('[data-tone="o"] .call-title').textContent = mins();
+}, 1000);
+const glow = document.createElement('div'); glow.id = 'motor-glow';
+document.getElementById('chat-wrap').prepend(glow);
+const dotArea = document.getElementById('chat-area');
+const markDots = () => dotArea.querySelectorAll('.msg:not(.typing-msg)').forEach((m) => {
+const b = m.querySelector('.bubble > .msg-body');
+m.classList.toggle('dot-msg', !!b && b.textContent.charAt(0) === '.');
+});
+new MutationObserver(markDots).observe(dotArea, { childList: true, subtree: true, characterData: true });
+markDots();
+const modal = document.createElement('div'); modal.id = 'motor-modal';
+const box = document.createElement('div'); box.className = 'mm-box'; modal.appendChild(box); document.body.appendChild(modal);
+const close = () => modal.classList.remove('show');
+function btn(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', fn); box.appendChild(b); return b; }
+function ask() {
+box.textContent = '';
+const inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 3; inp.placeholder = 'Kaç dakika?'; box.appendChild(inp);
+btn('Başlat', () => { const n = parseInt(inp.value, 10); if (!(n > 0)) { inp.focus(); return; } close(); set('cd', n * 60000); });
+btn('Vazgeç', close);
+inp.focus();
+}
+document.getElementById('tb-motor').addEventListener('click', () => {
+if (!admin()) return;
+if (window.__plusClose) window.__plusClose();
+box.textContent = '';
+if (st.s === 'cd') btn('Açılışı İptal Et', () => { close(); if (st.s === 'cd') set('cancel'); });
+else if (st.s === 'on' || st.s === 'hold') btn('Motoru Kapat', () => { close(); set('stop'); });
+else btn('Motoru Aç', ask);
+if (st.s === 'hold') btn('Motoru Devam Ettir', () => { close(); set('on'); });
+else btn('Motoru Beklet', () => { close(); if (st.s === 'on') set('hold'); }).disabled = st.s !== 'on';
+btn('Motoru Dondur', () => {
+close(); const k = lastMsg; post([card('Motor Şu Anda Yavaş', 'b')]); lastMsg = k;
+if (isConnected()) { try { conn.send({ type: 'motor', s: 'freeze' }); } catch (e) {} }
+});
+btn('Vazgeç', close);
+modal.classList.add('show');
+});
+document.addEventListener('click', (e) => {
+if (!window.__motorLock || !e.target.closest) return;
+if (e.target.closest('#tb-plus')) { e.preventDefault(); e.stopImmediatePropagation(); document.getElementById('tb-photo').click(); }
+}, true);
+const ic = document.querySelector('#tb-photo svg').cloneNode(true); ic.classList.add('ic-m'); document.getElementById('tb-plus').appendChild(ic);
+window.addEventListener('pin-level', apply);
+setTimeout(apply, 0);
 })();
 (function initPlusStrip() {
 const pad = document.getElementById('tool-pad'), btn = document.getElementById('tb-plus');
