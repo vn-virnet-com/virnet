@@ -877,6 +877,8 @@ width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px;
 }
 #idle-text { font-size: 16px; color: var(--c-fff); font-weight: 700; text-align: center; line-height: 1.4; }
 #idle-count { font-family: 'JetBrains Mono', monospace; font-size: 34px; font-weight: 700; color: var(--c-88); line-height: 1; }
+#idle-note { font-size: 13px; color: var(--c-88); text-align: center; line-height: 1.4; }
+#idle-note[hidden] { display: none; }
 #idle-yes {
 width: 100%; padding: 12px; font-size: 16px; border: 1px solid var(--c-33); border-radius: var(--r-sm);
 cursor: pointer; font-weight: 700; background: var(--accent); color: var(--on-accent);
@@ -1941,18 +1943,23 @@ body.lv-admin #input-wrapper.chat-off :is(#tb-plus, #tb-motor) { pointer-events:
 .ai-card .ai-go { align-self: stretch; border: 1px solid var(--yt-a28); border-radius: 14px; background: color-mix(in srgb, var(--ok) 55%, transparent); transition: opacity .2s; }
 .ai-card .ai-go:disabled { opacity: .35; cursor: default; }
 body.lv-admin #tool-pad.tp-plus > .tb-grp > #tb-motor#tb-motor#tb-motor#tb-motor#tb-motor#tb-motor { display: flex !important; align-items: center; justify-content: center; }
+/* Geri sayım kartı, sayaç sürdükçe sohbetin en altında görünür */
+#chat-area > .msg.motor-cd { order: 1; }
 #motor-modal { position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
 #motor-modal.show { display: flex; }
 #motor-modal .mm-box { display: flex; flex-direction: column; gap: 10px; width: min(280px, 86vw); padding: 16px; border-radius: 18px; background: var(--c-22, #222); color: var(--c-fff, #fff); }
 #motor-modal :is(button, input) { font: 600 15px/1.2 'Lexend', sans-serif; padding: 12px; border-radius: 12px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; text-align: center; }
 #motor-modal button:disabled { opacity: .3; }
 .call-card[data-tone="b"] { --tc: #3b9dff; --tk: 28%; border-color: #3b9dff; }
-:root { --motor-glow: linear-gradient(to bottom, rgba(255,214,40,.26), rgba(255,214,40,.12) 45%, rgba(255,214,40,.035) 75%, rgba(255,214,40,0)); }
+/* AI-MOT çalışıyorsa gradyan açık mavi */
+:root { --mg: 255,214,40; }
+html.motor-ai { --mg: 110,200,255; }
+:root { --motor-glow: linear-gradient(to bottom, rgba(var(--mg),.26), rgba(var(--mg),.12) 45%, rgba(var(--mg),.035) 75%, rgba(var(--mg),0)); }
 #motor-glow { position: absolute; left: 0; right: 0; top: 0; height: 15vh; height: 15dvh; z-index: 0; pointer-events: none; background: var(--motor-glow); opacity: 0; transition: opacity 2.5s ease; }
-html.vn-fs { --motor-glow: linear-gradient(to bottom, rgba(255,214,40,.38), rgba(255,214,40,.21) 40%, rgba(255,214,40,.08) 72%, rgba(255,214,40,0)); }
+html.vn-fs { --motor-glow: linear-gradient(to bottom, rgba(var(--mg),.38), rgba(var(--mg),.21) 40%, rgba(var(--mg),.08) 72%, rgba(var(--mg),0)); }
 body.motor-glow #motor-glow { opacity: 1; }
 @media (max-width: 768px) {
-#motor-glow { height: 24vh; height: 24dvh; background: linear-gradient(to bottom, rgba(255,214,40,.26) 0%, rgba(255,214,40,.215) 14%, rgba(255,214,40,.15) 31%, rgba(255,214,40,.09) 49%, rgba(255,214,40,.045) 67%, rgba(255,214,40,.015) 84%, rgba(255,214,40,0) 100%); }
+#motor-glow { height: 24vh; height: 24dvh; background: linear-gradient(to bottom, rgba(var(--mg),.26) 0%, rgba(var(--mg),.215) 14%, rgba(var(--mg),.15) 31%, rgba(var(--mg),.09) 49%, rgba(var(--mg),.045) 67%, rgba(var(--mg),.015) 84%, rgba(var(--mg),0) 100%); }
 }
 body.motor-glow .msg.dot-msg .bubble::before { content: ''; position: absolute; inset: 0; z-index: 1; box-sizing: border-box; pointer-events: none; border-radius: inherit; background: color-mix(in srgb, var(--c-000) 40%, transparent); border: 1.5px dashed color-mix(in srgb, var(--c-fff) 55%, transparent); }
 body.motor-lock :is(.bp-tab[data-p="2"], .dk-tab[data-d="msg"], #tb-call) { opacity: .3 !important; pointer-events: none !important; }
@@ -2441,6 +2448,7 @@ else { root.classList.add('pin-locked'); }
   <div id="idle-box">
     <div id="idle-text">Orada mısın?</div>
     <div id="idle-count">10</div>
+    <div id="idle-note" hidden>Eğer süre bitmeden “Evet” tuşuna tıklamazsanız motorunuz duraklatılabilir.</div>
     <button id="idle-yes" type="button">Evet</button>
   </div>
 </div>
@@ -10242,7 +10250,7 @@ return 'TÇS: ' + (d ? d + ' dk. ' : '') + (t % 60) + ' sn.';
 };
 function show() {
 if (cdMsg) { cdMsg.remove(); cdMsg = null; }
-if (st.s === 'cd') cdMsg = post(card('Motor Çalıştırılıyor', 'o', mins()));
+if (st.s === 'cd') { cdMsg = post(card('Motor Çalıştırılıyor', 'o', mins())); cdMsg.classList.add('motor-cd'); }
 else if (st.s === 'on') post(card('Motor Çalışıyor', 'g'));
 else if (st.s === 'cancel') post(card('Motor İptal Edildi', 'r'));
 else if (st.s === 'stop') post(card('Motor Duraklatıldı', 'r'));
@@ -10251,6 +10259,8 @@ else if (st.s === 'hold') post(card('Motor Beklemede', 'o'));
 function lock() {
 const v = st.s === 'on' && thirdCanSend(), was = !!window.__motorLock;
 window.__motorLock = v;
+/* renk yalnızca motor çalışırken değişir; sönerken sarıya dönmesin */
+if (st.s === 'on') document.documentElement.classList.toggle('motor-ai', !!st.ai);
 document.body.classList.toggle('motor-glow', st.s === 'on');
 document.body.classList.toggle('motor-lock', v);
 if (v && !was) {
@@ -10266,12 +10276,20 @@ lsSet(KEY, JSON.stringify(st));
 if (!ready()) return;
 lock();
 const sig = st.rev + st.s;
-if (st.rev && sig !== shown) { shown = sig; show(); }
+if (st.rev && sig !== shown) {
+shown = sig;
+/* Duraklatıldı / iptal kartı her karar için yalnızca bir kez düşer (yeniden açılışta tekrarlanmaz) */
+const off = st.s === 'stop' || st.s === 'cancel';
+if (!off || lsGet(KEY + 'Seen') !== String(sig)) show();
+if (off) lsSet(KEY + 'Seen', String(sig));
+}
 }
 function send() {
-if (st.rev && isConnected()) { try { conn.send({ type: 'motor', s: st.s, left: Math.max(0, st.end - Date.now()), rev: st.rev }); } catch (e) {} }
+if (st.rev && isConnected()) { try { conn.send({ type: 'motor', s: st.s, ai: st.ai ? 1 : 0, left: Math.max(0, st.end - Date.now()), rev: st.rev }); } catch (e) {} }
 }
-function set(s, ms) { st = { s: s, end: ms ? Date.now() + ms : 0, rev: Date.now() }; apply(); send(); }
+/* AI bilgisi beklet/devam boyunca kalır; duraklatma, iptal ve yeni açılışta sıfırlanır */
+function set(s, ms) { const ai = (s === 'on' || s === 'hold') && st.ai ? 1 : 0; st = { s: s, end: ms ? Date.now() + ms : 0, rev: Date.now(), ai: ai }; apply(); send(); }
+function aiOn() { if (['cd', 'on', 'hold'].indexOf(st.s) !== -1 && !st.ai) { st.ai = 1; apply(); } }
 /* ===== AI-MOT ===== */
 const AI_MODES = ['Pasif', 'Pasif-orta', 'Orta', 'Orta-agresif', 'Agresif'], AI_MS = 30000;
 let aiWait = null, aiFail = null, aiOut = null, aiSeen = 0;
@@ -10291,6 +10309,7 @@ if (!aiWait || !aiWait.pick) return;
 const id = aiWait.id;
 aiWait.el.remove(); aiWait = null;
 aiResult(mode);
+if (mode) aiOn();
 aiOut = mode ? { type: 'motor', s: 'ai-run', id: id, mode: mode } : { type: 'motor', s: 'ai-no', id: id };
 aiFlush();
 }
@@ -10336,7 +10355,9 @@ if (!admin()) return;
 const hit = aiWait && aiWait.id === d.id ? aiWait : (aiFail && aiFail.id === d.id ? aiFail : null);
 if (!hit) return;
 hit.el.remove(); aiWait = null; aiFail = null;
-aiResult(d.s === 'ai-run' && AI_MODES.indexOf(d.mode) !== -1 ? d.mode : '');
+const got = d.s === 'ai-run' && AI_MODES.indexOf(d.mode) !== -1 ? d.mode : '';
+aiResult(got);
+if (got) aiOn();
 }
 function aiTick() {
 if (!aiWait) return;
@@ -10352,8 +10373,9 @@ window.__motorRx = (d) => {
 if (d.s === 'ai-ask' || d.s === 'ai-run' || d.s === 'ai-no') { aiRx(d); return; }
 if (d.s === 'freeze') { if (!admin()) { const k = lastMsg; post(card('Motor Şu Anda Yavaş', 'b')); lastMsg = k; } return; }
 if (!(d.rev >= st.rev) || ['cd', 'on', 'cancel', 'stop', 'hold'].indexOf(d.s) === -1) return;
+if (d.rev === st.rev && d.ai) aiOn();
 if (d.rev === st.rev && (st.s === d.s || (st.s === 'on' && d.s === 'cd'))) return;
-st = { s: d.s, end: Date.now() + (Number(d.left) || 0), rev: d.rev }; apply();
+st = { s: d.s, end: Date.now() + (Number(d.left) || 0), rev: d.rev, ai: d.ai && ['cd', 'on', 'hold'].indexOf(d.s) !== -1 ? 1 : 0 }; apply();
 };
 function restore() {
 if (ready() && st.rev && ['cd', 'on', 'hold'].indexOf(st.s) !== -1 && lastMsg && !lastMsg.parentNode) { cdMsg = null; show(); }
@@ -10426,7 +10448,8 @@ const step = (topAt ? Math.min(now - topAt, 50) : 16) / 200;
 topVis = op === 0 ? want : (want > topVis ? Math.min(want, topVis + step) : Math.max(want, topVis - step));
 const a = .26 * op * topVis;
 const n = parseInt(base.slice(1), 16);
-const hex = '#' + [255, 214, 40].map((c, i) => Math.round(c * a + ((n >> (16 - 8 * i)) & 255) * (1 - a)).toString(16).padStart(2, '0')).join('');
+const rgb = document.documentElement.classList.contains('motor-ai') ? [110, 200, 255] : [255, 214, 40];
+const hex = '#' + rgb.map((c, i) => Math.round(c * a + ((n >> (16 - 8 * i)) & 255) * (1 - a)).toString(16).padStart(2, '0')).join('');
 const key = base + (a > 0 ? hex : '');
 if (key !== topKey && (topKey || a > 0)) { topKey = key; try { V.setTopColor(a > 0 ? hex : base, 0); } catch (e) {} }
 const busy = topVis !== want || (op > 0 && op < 1) || document.body.classList.contains('motor-glow') !== (op === 1);
@@ -10923,7 +10946,9 @@ if (!ok) { gate.classList.add('show'); inertSync(true); }
 renderQNote();
 updateBadges();
 (function initIdleGuard() {
-const IDLE_MS = 60000, COUNT_MS = 10000;
+const IDLE_MS = 60000, IDLE_MOTOR_MS = 30000, COUNT_MS = 10000;
+const note = document.getElementById('idle-note');
+let motorWas = false;
 const modal = document.getElementById('idle-modal');
 const num = document.getElementById('idle-count');
 const yes = document.getElementById('idle-yes');
@@ -10985,8 +11010,13 @@ lastAct = now;
 if (showing) { showing = false; refocusEl = null; modal.classList.remove('show'); }
 return;
 }
+/* motor çalışırken 30 sn; motor açıldığı anda süre baştan başlar */
+const motor = !!window.__motorLock;
+if (motor && !motorWas) lastAct = now;
+motorWas = motor;
+note.hidden = !motor;
 if (!showing) {
-if (now - lastAct >= IDLE_MS) { if (alreadyHidden()) lastAct = now; else show(); }
+if (now - lastAct >= (motor ? IDLE_MOTOR_MS : IDLE_MS)) { if (alreadyHidden()) lastAct = now; else show(); }
 return;
 }
 const left = Math.ceil((deadline - now) / 1000);
