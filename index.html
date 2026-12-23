@@ -1941,8 +1941,10 @@ body.lv-admin #tool-pad.tp-plus > .tb-grp > #tb-motor#tb-motor#tb-motor#tb-motor
 #motor-glow { position: absolute; left: 0; right: 0; top: 0; height: 15vh; height: 15dvh; z-index: 0; pointer-events: none; background: var(--motor-glow); opacity: 0; transition: opacity 2.5s ease; }
 html.vn-fs { --motor-glow: linear-gradient(to bottom, rgba(255,214,40,.38), rgba(255,214,40,.21) 40%, rgba(255,214,40,.08) 72%, rgba(255,214,40,0)); }
 body.motor-glow #motor-glow { opacity: 1; }
+@media (max-width: 768px) {
+#motor-glow { height: 24vh; height: 24dvh; background: linear-gradient(to bottom, rgba(255,214,40,.26) 0%, rgba(255,214,40,.215) 14%, rgba(255,214,40,.15) 31%, rgba(255,214,40,.09) 49%, rgba(255,214,40,.045) 67%, rgba(255,214,40,.015) 84%, rgba(255,214,40,0) 100%); }
+}
 body.motor-glow .msg.dot-msg .bubble::before { content: ''; position: absolute; inset: 0; z-index: 1; box-sizing: border-box; pointer-events: none; border-radius: inherit; background: color-mix(in srgb, var(--c-000) 40%, transparent); border: 1.5px dashed color-mix(in srgb, var(--c-fff) 55%, transparent); }
-.motor-wrap { display: flex; flex-direction: column; gap: 8px; }
 body.motor-lock :is(.bp-tab[data-p="2"], .dk-tab[data-d="msg"], #tb-call) { opacity: .3 !important; pointer-events: none !important; }
 #tb-plus .ic-m { display: none; }
 body.motor-lock #tool-pad #tb-plus > svg { display: none !important; }
@@ -7177,7 +7179,7 @@ if (st.mode === null) {
 if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
 if (Math.abs(dx) > Math.abs(dy) * 1.2) {
 const idx = st.idx;
-if ((dx > 0 && idx === 0) || (dx < 0 && idx === BP_PAGES) || (dx > 0 && idx === 1 && st.card)) { st = null; return; }
+if ((dx > 0 && idx === 0) || (dx < 0 && idx >= (window.__motorLock ? BP_PAGES - 1 : BP_PAGES)) || (dx > 0 && idx === 1 && st.card)) { st = null; return; }
 st.mode = 'h';
 st.dir = dx < 0 ? 1 : -1;
 st.target = idx + st.dir;
@@ -7189,6 +7191,7 @@ tabsIn.classList.add('drag');
 } else { st.mode = 'v'; }
 }
 if (st.mode !== 'h') return;
+if (window.__motorLock && st.target >= BP_PAGES) return;
 st.dx = dx;
 const w = panes.clientWidth || 1;
 if (st.kind === 'outer') {
@@ -7213,7 +7216,7 @@ const fast = dd > 40 && dd / dt > 0.4;
 const far = dd > w * 0.25;
 const go = e.type !== 'touchcancel' && (far || fast);
 if (s0.kind === 'inner') { innerSlider.style.transition = ''; innerSlider.style.transform = ''; }
-commitPanel(go ? s0.target : s0.idx);
+commitPanel(go && !(window.__motorLock && s0.target >= BP_PAGES) ? s0.target : s0.idx);
 };
 panes.addEventListener('touchend', end);
 panes.addEventListener('touchcancel', end);
@@ -10206,17 +10209,18 @@ let st = { s: 'off', end: 0, rev: 0 }, cdMsg = null, shown = 0, lastMsg = null;
 try { const o = JSON.parse(lsGet(KEY) || 'null'); if (o && o.s) st = o; } catch (e) {}
 const admin = () => notifCanSend();
 const inMain = (fn) => { if (window.__dmWith) window.__dmWith('', fn); else fn(); };
-function card(title, tone) {
+function card(title, tone, sub) {
 const c = document.createElement('div'); c.className = 'call-card';
 if (tone) c.dataset.tone = tone;
-const t = document.createElement('div'); t.className = 'call-title'; t.textContent = title; c.appendChild(t);
+const t = document.createElement('div'); t.className = 'call-name'; t.textContent = title; c.appendChild(t);
+if (sub) { const u = document.createElement('div'); u.className = 'call-title'; u.textContent = sub; c.appendChild(u); }
 return c;
 }
-function post(cards) {
-const m = document.createElement('div'); m.className = 'msg no-nick' + (admin() ? ' own-msg' : ''); m.dataset.callcard = '1';
+function post(el) {
+const m = document.createElement('div'); m.className = 'msg no-nick' + (admin() ? ' own-msg' : ''); m.dataset.call = '1'; m.dataset.callcard = '1';
 const b = document.createElement('div'); b.className = 'bubble';
-const body = document.createElement('div'); body.className = 'msg-body call-body motor-wrap';
-cards.forEach((c) => body.appendChild(c));
+const body = document.createElement('div'); body.className = 'msg-body call-body';
+body.appendChild(el);
 b.appendChild(body); m.appendChild(b);
 lastMsg = m;
 inMain(() => { chatArea.appendChild(m); chatArea.scrollTop = chatArea.scrollHeight; });
@@ -10225,11 +10229,11 @@ return m;
 const mins = () => 'TAS: ' + Math.max(1, Math.ceil((st.end - Date.now()) / 60000)) + ' dakika';
 function show() {
 if (cdMsg) { cdMsg.remove(); cdMsg = null; }
-if (st.s === 'cd') cdMsg = post([card('Motor Çalıştırılıyor'), card(mins(), 'o')]);
-else if (st.s === 'on') post([card('Motor Çalışıyor', 'g')]);
-else if (st.s === 'cancel') post([card('Motor İptal Edildi', 'r')]);
-else if (st.s === 'stop') post([card('Motor Duraklatıldı', 'r')]);
-else if (st.s === 'hold') post([card('Motor Beklemede', 'o')]);
+if (st.s === 'cd') cdMsg = post(card('Motor Çalıştırılıyor', 'o', mins()));
+else if (st.s === 'on') post(card('Motor Çalışıyor', 'g'));
+else if (st.s === 'cancel') post(card('Motor İptal Edildi', 'r'));
+else if (st.s === 'stop') post(card('Motor Duraklatıldı', 'r'));
+else if (st.s === 'hold') post(card('Motor Beklemede', 'o'));
 }
 function lock() {
 const v = st.s === 'on' && thirdCanSend(), was = !!window.__motorLock;
@@ -10257,7 +10261,7 @@ if (st.rev && isConnected()) { try { conn.send({ type: 'motor', s: st.s, left: M
 function set(s, ms) { st = { s: s, end: ms ? Date.now() + ms : 0, rev: Date.now() }; apply(); send(); }
 window.__motorHello = send;
 window.__motorRx = (d) => {
-if (d.s === 'freeze') { if (!admin()) { const k = lastMsg; post([card('Motor Şu Anda Yavaş', 'b')]); lastMsg = k; } return; }
+if (d.s === 'freeze') { if (!admin()) { const k = lastMsg; post(card('Motor Şu Anda Yavaş', 'b')); lastMsg = k; } return; }
 if (!(d.rev >= st.rev) || ['cd', 'on', 'cancel', 'stop', 'hold'].indexOf(d.s) === -1) return;
 if (d.rev === st.rev && (st.s === d.s || (st.s === 'on' && d.s === 'cd'))) return;
 st = { s: d.s, end: Date.now() + (Number(d.left) || 0), rev: d.rev }; apply();
@@ -10269,7 +10273,7 @@ setInterval(() => {
 restore();
 if (st.s !== 'cd') return;
 if (Date.now() >= st.end) { st.s = 'on'; apply(); send(); }
-else if (cdMsg) cdMsg.querySelector('[data-tone="o"] .call-title').textContent = mins();
+else if (cdMsg) cdMsg.querySelector('.call-title').textContent = mins();
 }, 1000);
 const glow = document.createElement('div'); glow.id = 'motor-glow';
 document.getElementById('chat-wrap').prepend(glow);
@@ -10301,7 +10305,7 @@ else btn('Motoru Aç', ask);
 if (st.s === 'hold') btn('Motoru Devam Ettir', () => { close(); set('on'); });
 else btn('Motoru Beklet', () => { close(); if (st.s === 'on') set('hold'); }).disabled = st.s !== 'on';
 btn('Motoru Dondur', () => {
-close(); const k = lastMsg; post([card('Motor Şu Anda Yavaş', 'b')]); lastMsg = k;
+close(); const k = lastMsg; post(card('Motor Şu Anda Yavaş', 'b')); lastMsg = k;
 if (isConnected()) { try { conn.send({ type: 'motor', s: 'freeze' }); } catch (e) {} }
 });
 btn('Vazgeç', close);
@@ -10314,6 +10318,28 @@ if (e.target.closest('#tb-plus')) { e.preventDefault(); e.stopImmediatePropagati
 const ic = document.querySelector('#tb-photo svg').cloneNode(true); ic.classList.add('ic-m'); document.getElementById('tb-plus').appendChild(ic);
 window.addEventListener('pin-level', apply);
 setTimeout(apply, 0);
+/* Telefonun durum çubuğu: gradyanın en üst rengiyle aynı (yalnızca mobil, sohbet ekranı) */
+let topKey = '', topOn = false, topGlow = false;
+function syncTop() {
+const V = window.VNApp;
+if (!V || typeof V.setTopColor !== 'function') return;
+const meta = document.getElementById('meta-theme');
+const base = (meta && meta.getAttribute('content')) || '#000000';
+const glowing = document.body.classList.contains('motor-glow');
+const covered = document.documentElement.classList.contains('pin-locked') || ['viewer', 'privacy-cover', 'dm-pf', 'dm-pv'].some((id) => { const el = document.getElementById(id); return !!el && el.classList.contains('show'); });
+const on = glowing && !covered && isMobileLayout() && view === 'chat';
+const key = base + (on ? '1' : '0');
+if (key === topKey) return;
+const ms = glowing !== topGlow ? 2500 : 200;
+topKey = key; topGlow = glowing;
+if (!on && !topOn) return;
+topOn = on;
+const n = parseInt(base.slice(1), 16);
+const mix = [255, 214, 40].map((c, i) => Math.round(c * .26 + ((n >> (16 - 8 * i)) & 255) * .74));
+try { V.setTopColor(on ? '#' + mix.map((v) => v.toString(16).padStart(2, '0')).join('') : base, ms); } catch (e) {}
+}
+window.addEventListener('vn-view', syncTop);
+setInterval(syncTop, 200);
 })();
 (function initPlusStrip() {
 const pad = document.getElementById('tool-pad'), btn = document.getElementById('tb-plus');
