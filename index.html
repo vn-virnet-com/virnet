@@ -13178,6 +13178,7 @@ html #vn-sysbar .vs-lw > #vc-pill.show.vc-out { animation: vcOut .28s cubic-bezi
 /* SADECE masaüstü (>=769px): arama etiketi isminde Ğ İ Ş gibi harflerin üst işaretleri kesilmesin, isim dikeyde ortalansın, boyut mobille aynı olsun. Mobile dokunmaz. */
 @media (min-width: 769px) {
 #strip-stack { --chip-h: 18px; padding-top: 2px; padding-bottom: 2px; }
+@media (min-width: 769px) { #strip-stack { padding-top: 0; padding-bottom: 0; } }
 :is(#strip-stack, #vn-sysbar .vs-lw) > #vc-pill { overflow: visible; align-items: center; }
 :is(#strip-stack, #vn-sysbar .vs-lw) > #vc-pill .vc-n,
 :is(#strip-stack, #vn-sysbar .vs-lw) > #vc-pill .vc-n.long { display: flex !important; align-items: center; justify-content: center; box-sizing: content-box !important; height: 1.3em; padding: 0.4em 0 !important; margin: -0.4em 0 !important; line-height: 1.3; overflow: visible; text-overflow: clip; position: relative; top: 1px; }
