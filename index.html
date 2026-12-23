@@ -7943,6 +7943,10 @@ window.__dmCtx = function () { return ctxId; };
 window.__dmClearBadge = function () { badgeOn = false; reqNew = false; };
 window.__dmToMain = function () { enterCtx(''); mainUnread = false; };
 window.__dmLeave = function () { leaveDm(); };
+window.__dmMainNew = function () {
+if (ctxId) { mainUnread = true; syncBarVis(); }
+if (isMobileLayout() && view === 'notes') { unreadMsgs = true; yeniChatAt = Date.now(); updateBadges(); restartBadgeBlink(newMsgBadge); }
+};
 function isLocked(c) { let r = false; try { r = !!c && c.o === 0 && thirdCanSend(); } catch (e) {} return r; }
 window.__dmTargets = function () { return list.filter((c) => !c.d && !c.q && !isLocked(c)).sort((a, b) => b.ts - a.ts); };
 window.__dmWith = withCtx;
@@ -9066,14 +9070,25 @@ syncBarVis(); syncBar(); refreshLast();
 function viewNoAnim(v) {
 try { slider.style.transition = 'none'; setView(v); void slider.offsetWidth; } finally { slider.style.transition = ''; }
 }
+/* DM açılınca en alta: yerleşim / fotoğraf geç otursa da tekrar dener; ekrana dokunulursa bırakır */
+function dmJumpBottom(id) {
+const tok = ++scrollArrowToken; arrowPending = false;
+const go = () => {
+if (tok !== scrollArrowToken || ctxId !== id) return;
+stickToBottom = true; chatArea.scrollTop = chatArea.scrollHeight; updateScrollBtn();
+};
+go(); requestAnimationFrame(go);
+[60, 150, 300, 600, 1000, 1800].forEach((ms) => setTimeout(go, ms));
+}
 function enterDm(id) {
 if (window.__motorLock) return;
-if (id === SELF_ID) { closeAll(); enterCtx(SELF_ID); try { if (isMobileLayout()) viewNoAnim('chat'); } catch (e) {} syncBarVis(); return; }
+if (id === SELF_ID) { closeAll(); enterCtx(SELF_ID); try { if (isMobileLayout()) viewNoAnim('chat'); } catch (e) {} syncBarVis(); dmJumpBottom(SELF_ID); return; }
 if (!list.some((x) => x.id === id && !x.d && !x.q && !isLocked(x))) return;
 closeAll();
 enterCtx(id);
 try { if (isMobileLayout()) viewNoAnim('chat'); } catch (e) {}
 syncBarVis();
+dmJumpBottom(id);
 }
 function leaveDm() {
 closeAll();
@@ -10260,6 +10275,13 @@ else if (st.s === 'cancel') post(card('Motor İptal Edildi', 'r'));
 else if (st.s === 'stop') post(card('Motor Duraklatıldı', 'r'));
 else if (st.s === 'hold') post(card('Motor Beklemede', 'o'));
 }
+function kickDm() {
+try { if (window.__dmGo) window.__dmGo(''); } catch (e) {}
+try {
+if (isMobileLayout()) { if (bpPage === 2) bpSetPage(1, true); if (view !== 'chat') setView('chat'); }
+else dkSetPage('prof');
+} catch (e) {}
+}
 function lock() {
 const v = st.s === 'on' && thirdCanSend(), was = !!window.__motorLock;
 window.__motorLock = v;
@@ -10268,8 +10290,7 @@ if (st.s === 'on') document.documentElement.classList.toggle('motor-ai', !!st.ai
 document.body.classList.toggle('motor-glow', st.s === 'on');
 document.body.classList.toggle('motor-lock', v);
 if (v && !was) {
-try { if (window.__dmCtx && window.__dmCtx()) window.__dmGo(''); } catch (e) {}
-try { if (isMobileLayout()) { if (view !== 'chat') setView('chat'); } else dkSetPage('prof'); } catch (e) {}
+kickDm();
 try { if (window.__plusClose) window.__plusClose(null, true); } catch (e) {}
 }
 if (v !== was) { try { updateBadges(); if (!v) restartBadgeBlink(newNotesBadge); } catch (e) {} }
@@ -10284,7 +10305,11 @@ if (st.rev && sig !== shown) {
 shown = sig;
 /* Duraklatıldı / iptal kartı her karar için yalnızca bir kez düşer (yeniden açılışta tekrarlanmaz) */
 const off = st.s === 'stop' || st.s === 'cancel';
-if (!off || lsGet(KEY + 'Seen') !== String(sig)) show();
+if (!off || lsGet(KEY + 'Seen') !== String(sig)) {
+show();
+/* her motor durumu yalnızca bir kez "yeni mesaj" sayılır */
+if (lsGet(KEY + 'Not') !== String(sig)) { lsSet(KEY + 'Not', String(sig)); try { if (window.__dmMainNew) window.__dmMainNew(); } catch (e) {} }
+}
 if (off) lsSet(KEY + 'Seen', String(sig));
 }
 }
@@ -10386,6 +10411,7 @@ if (ready() && st.rev && ['cd', 'on', 'hold'].indexOf(st.s) !== -1 && lastMsg &&
 }
 setInterval(() => {
 restore();
+if (window.__motorLock && window.__dmCtx && window.__dmCtx()) kickDm();
 aiTick();
 if (st.s !== 'cd') return;
 if (Date.now() >= st.end) { st.s = 'on'; apply(); send(); }
