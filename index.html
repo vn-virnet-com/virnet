@@ -1965,7 +1965,7 @@ body.motor-glow #motor-glow { opacity: 1; }
 @media (max-width: 768px) {
 #motor-glow { height: 24vh; height: 24dvh; background: linear-gradient(to bottom, rgba(var(--mg),.26) 0%, rgba(var(--mg),.215) 14%, rgba(var(--mg),.15) 31%, rgba(var(--mg),.09) 49%, rgba(var(--mg),.045) 67%, rgba(var(--mg),.015) 84%, rgba(var(--mg),0) 100%); }
 }
-body.motor-glow .msg.dot-msg .bubble::before { content: ''; position: absolute; inset: 0; z-index: 1; box-sizing: border-box; pointer-events: none; border-radius: inherit; background: color-mix(in srgb, var(--c-000) 40%, transparent); border: 1.5px dashed color-mix(in srgb, var(--c-fff) 55%, transparent); }
+.msg.dot-msg .bubble::before { content: ''; position: absolute; inset: 0; z-index: 1; box-sizing: border-box; pointer-events: none; border-radius: inherit; background: color-mix(in srgb, var(--c-000) 40%, transparent); border: 1.5px dashed color-mix(in srgb, var(--c-fff) 55%, transparent); }
 body.motor-lock :is(.bp-tab[data-p="2"], .dk-tab[data-d="msg"], #tb-call) { opacity: .3 !important; pointer-events: none !important; }
 #tb-plus .ic-m { display: none; }
 body.motor-lock #tool-pad #tb-plus > svg { display: none !important; }
@@ -10423,9 +10423,10 @@ document.getElementById('chat-wrap').prepend(glow);
 const dotArea = document.getElementById('chat-area');
 const markDots = () => dotArea.querySelectorAll('.msg:not(.typing-msg)').forEach((m) => {
 const b = m.querySelector('.bubble > .msg-body');
-m.classList.toggle('dot-msg', !!b && b.textContent.charAt(0) === '.');
+m.classList.toggle('dot-msg', !!b && b.textContent.charAt(0) === '.' && m.classList.contains('own-msg') === thirdCanSend());
 });
 new MutationObserver(markDots).observe(dotArea, { childList: true, subtree: true, characterData: true });
+new MutationObserver(markDots).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 markDots();
 const modal = document.createElement('div'); modal.id = 'motor-modal';
 const box = document.createElement('div'); box.className = 'mm-box'; modal.appendChild(box); document.body.appendChild(modal);
