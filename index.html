@@ -13550,7 +13550,7 @@ function picker() {
   body.append(tray, msg, go);
   go.onclick = () => {
     go.disabled = true; msg.textContent = '...';
-    const pick = Math.random() < 0.75 ? Math.floor(Math.random() * 15) : 15 + Math.floor(Math.random() * 10); let k = 0, last = null;
+    const pick = get('csFirst', 0) ? 2 : Math.random() < 0.75 ? Math.floor(Math.random() * 15) : 15 + Math.floor(Math.random() * 10); let k = 0, last = null;
     const step = () => {
       if (me !== run) return;
       const i = k < 24 ? Math.floor(Math.random() * 25) : pick;
@@ -13609,6 +13609,7 @@ function end(g, won, cells) {
   if (won && g.h === 3) s.clean = (s.clean || 0) + 1;
   s.last = [[g.lv, won ? 1 : 0]].concat(s.last || []).slice(0, 8);
   put('csStats', s); put('csGame2', null); game = null;
+  if (won && g.lv === 3) put('csFirst', 0);
   if (won) {
     cells.forEach((b, c) => { b.classList.add(g.s[c] ? 'keep' : 'del'); if (g.s[c]) { b.style.animationDelay = (c % g.n + (c / g.n | 0)) * 90 + 'ms'; b.classList.add('win'); } });
     for (let i = 0; i < 26; i++) { const st = $('u', 'cs-star'); st.style.cssText = 'left:' + Math.random() * 95 + '%;top:' + Math.random() * 90 + '%;animation-delay:' + (0.6 + Math.random()) + 's'; body.appendChild(st); }
@@ -13721,7 +13722,7 @@ function help(forced) {
     zoom(bar[0]); await tell('Çarpı oyunu kapatır, tablon saklanır.');
     await tell('Çarpı sarı yanarsa yeni mesaj var demek.');
     await tell('Motor düzeldiğinde de oyun çarpıya gerek kalmadan otomatik kapanır.'); zoom();
-    say.className = 'cs-say big'; await tell('Hazırsın, iyi oyunlar!'); put('csLearned', 1); if (forced) lock(false); p.remove();
+    say.className = 'cs-say big'; await tell('Hazırsın, iyi oyunlar!'); put('csLearned', 1); p.remove(); if (forced) { put('csFirst', 1); lock(false); picker(); }
   };
   run().catch(() => {}).then(() => { if (ov) ov.querySelectorAll('.cs-bar .zoom').forEach((x) => x.classList.remove('zoom')); });
 }
