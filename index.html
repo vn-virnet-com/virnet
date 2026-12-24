@@ -13596,7 +13596,7 @@ function board() {
       g.h--; cells[c].classList.add('bad'); setTimeout(() => cells[c].classList.remove('bad'), 450);
     } else g.m[c] = pen ? 1 : 2;
     put('csGame2', g); paint();
-    const won = g.s.every((s, i) => s ? true : g.m[i] === 2) || g.s.every((s, i) => s ? g.m[i] === 1 : true);
+    const won = g.s.every((s, i) => g.m[i] === (s ? 1 : 2));
     if (g.h <= 0 || won) end(g, won, cells);
   };
   sw.onclick = () => { pen = !pen; sw.classList.toggle('pen', pen); };
@@ -13703,7 +13703,9 @@ function help(forced) {
     zoom(R[2], C[6], C[7], C[8]); await tell('Son satır: hedef 12. 3 + 9 = 12.');
     await touch(C[6], '👆 3’ü yuvarlağa al.'); circle(6, 2, 3);
     await touch(C[7], '👆 9’u yuvarlağa al.'); circle(7, 2, 12); R[2].classList.add('ok');
-    C[8].classList.add('del'); zoom(...T);
+    zoom(C[8]); await tell('5 fazla kaldı. Onu da senin silmen gerekir.');
+    await touch(sw, '👆 Silgi’ye geç.'); sw.classList.remove('pen');
+    await touch(C[8], '👆 5’i sil.'); C[8].classList.add('del'); zoom(...T);
     T.forEach((t, j) => { t.innerHTML = [8, 15, 13][j] + '<small>' + [8, 15, 13][j] + '</small>'; t.classList.add('ok'); });
     await tell('Bak, sütunlar da tuttu: 5 + 3 = 8.', 800); zoom();
     [0, 2, 4, 5, 6, 7].forEach((c, i) => { C[c].style.animationDelay = i * 120 + 'ms'; C[c].classList.add('win'); });
