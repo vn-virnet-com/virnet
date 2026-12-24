@@ -13437,7 +13437,8 @@ place();
 .cs-hearts{display:flex;gap:8px}.cs-hearts .gone{opacity:.18}#cs-game .cs-hearts svg{width:28px;height:28px}
 .cs-grid{display:grid;gap:4px}
 .cs-grid>*{aspect-ratio:1;display:grid;place-items:center;min-width:0;padding:0}
-.cs-t{font-size:.8em;font-weight:700;color:#3b9dff}.cs-t.ok{opacity:.25}
+.cs-t{font-size:.8em;font-weight:700;color:#3b9dff}.cs-t.ok{color:#2ecc71}
+.cs-grid>.cs-t{align-content:center;line-height:1;row-gap:2px}.cs-t small{font-size:.6em;font-weight:500;opacity:.55}
 .cs-grid button{border:0;border-radius:8px;background:rgba(128,128,128,.18)}
 .cs-grid em{font-style:normal;width:84%;aspect-ratio:1;display:grid;place-items:center;border:2px solid transparent;border-radius:50%}
 .cs-grid .keep em{border-color:currentColor}.cs-grid .del{background:transparent}.cs-grid .del em{visibility:hidden}
@@ -13498,11 +13499,11 @@ function make(lv) {
   for (let k = 0; ; k++) {
     const v = [], s = [], rt = Array(n).fill(0), ct = Array(n).fill(0);
     for (let c = 0; c < n * n; c++) {
-      v[c] = Math.random() < two ? rnd(10, k > 300 ? 99 : 49) : rnd(1, 9);
+      v[c] = Math.random() < two ? rnd(10, lv > 20 ? 49 : lv > 17 ? 19 : 25) : rnd(1, 9);
       s[c] = Math.random() < 0.55 ? 1 : 0;
       if (s[c]) { rt[c / n | 0] += v[c]; ct[c % n] += v[c]; }
     }
-    if (solvable(n, v, rt, ct)) return { lv, n, v, s, m: Array(n * n).fill(0), h: 3 };
+    if ((lv > 20 || Math.max(...rt, ...ct) < 100) && solvable(n, v, rt, ct)) return { lv, n, v, s, m: Array(n * n).fill(0), h: 3 };
   }
 }
 
@@ -13517,7 +13518,7 @@ function picker() {
   body.append(tray, msg, go);
   go.onclick = () => {
     go.disabled = true; msg.textContent = '...';
-    const pick = Math.floor(Math.random() * 25); let k = 0, last = null;
+    const pick = Math.random() < 0.75 ? Math.floor(Math.random() * 15) : 15 + Math.floor(Math.random() * 10); let k = 0, last = null;
     const step = () => {
       if (me !== run) return;
       const i = k < 24 ? Math.floor(Math.random() * 25) : pick;
@@ -13553,7 +13554,8 @@ function board() {
       let t = 0, done = true;
       for (let j = 0; j < n; j++) { const c = at(j); if (g.s[c]) { t += g.v[c]; if (g.m[c] !== 1) done = false; } }
       let wrongLeft = false; for (let j = 0; j < n; j++) if (!g.s[at(j)] && g.m[at(j)] !== 2) wrongLeft = true;
-      el.textContent = t; el.classList.toggle('ok', done || !wrongLeft);
+      let sum = 0, any = false; for (let j = 0; j < n; j++) if (g.m[at(j)] === 1) { sum += g.v[at(j)]; any = true; }
+      el.innerHTML = t + (any ? '<small>' + sum + '</small>' : ''); el.classList.toggle('ok', done || !wrongLeft);
     });
   };
   const tap = (c) => {
@@ -13598,7 +13600,8 @@ function open() {
   ['click', 'pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend'].forEach((t) => ov.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
   (mob ? document.body : document.getElementById('chat-wrap')).appendChild(ov);
   const saved = get('csGame', null);
-  if (saved && saved.v && saved.h > 0) { game = saved; board(); } else picker();
+  const big = saved && saved.lv <= 20 && saved.v && saved.v.some((x, c) => { let r = 0, k = 0; for (let j = 0; j < saved.n; j++) { const a = (c / saved.n | 0) * saved.n + j, b = j * saved.n + c % saved.n; if (saved.s[a]) r += saved.v[a]; if (saved.s[b]) k += saved.v[b]; } return r > 99 || k > 99; });
+  if (saved && saved.v && saved.h > 0 && !big) { game = saved; board(); } else picker();
   tx({ s: 'cs-in', v: 1 });
 }
 function close() {
