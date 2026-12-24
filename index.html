@@ -13457,6 +13457,15 @@ place();
 .cs-stats{position:absolute;inset:50px 0 0;overflow:auto;padding:20px 24px;background:var(--c-1a,#1a1a1a);z-index:2}
 .mob .cs-stats{top:calc(50px + var(--vn-top,0px))}
 #cs-game .cs-bar .cs-new{margin-left:auto}
+.cs-help{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:16px;touch-action:pan-y}
+.cs-say{font-size:clamp(13px,4vw,17px);font-weight:600;white-space:nowrap;text-align:center}
+.cs-help .cs-grid{grid-template-columns:repeat(4,1fr);width:min(80vw,260px);font-size:22px;gap:6px}
+.cs-help .cs-grid button.del{opacity:1}
+.cs-help .zoom{transform:scale(1.22);outline:2px solid #ffd23f;outline-offset:2px;border-radius:12px;z-index:1}
+.cs-help .cs-grid>*,.cs-help .cs-hearts,.cs-help .cs-sw{transition:transform .25s}
+.cs-nav{display:flex;align-items:center;gap:18px}
+#cs-game .cs-nav button{border:0;border-radius:99px;padding:10px 20px;background:#3b9dff;color:#fff}
+#cs-game .cs-nav button:disabled{opacity:.3}
 .cs-stats h4{margin:22px 0 10px;font-size:14px}
 .cs-boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
 .cs-boxes div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;border-radius:14px;background:rgba(128,128,128,.15);text-align:center}
@@ -13505,17 +13514,18 @@ function solvable(n, v, rt, ct) {
   return st.every(Boolean);
 }
 function make(lv) {
-  const n = lv <= 5 ? 4 : lv <= 9 ? 5 : lv <= 17 ? 6 : lv <= 21 ? 7 : 8;
-  const two = lv < 14 ? 0 : lv < 18 ? 0.5 : 1;
+  const n = lv <= 5 ? 4 : lv <= 9 ? 5 : lv <= 20 ? 6 : lv <= 23 ? 7 : 8;
+  const lo = lv <= 17 ? 5 : 10, hi = lv <= 13 ? 15 : lv <= 20 ? 19 : lv <= 23 ? 35 : 29;
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   for (let k = 0; ; k++) {
     const v = [], s = [], rt = Array(n).fill(0), ct = Array(n).fill(0);
     for (let c = 0; c < n * n; c++) {
-      v[c] = Math.random() < two ? rnd(10, lv > 20 ? 49 : lv > 17 ? 19 : 25) : rnd(1, 9);
+      v[c] = rnd(lo, hi);
       s[c] = Math.random() < 0.55 ? 1 : 0;
       if (s[c]) { rt[c / n | 0] += v[c]; ct[c % n] += v[c]; }
     }
-    if ((lv > 20 || Math.max(...rt, ...ct) < 100) && solvable(n, v, rt, ct)) return { lv, n, v, s, m: Array(n * n).fill(0), h: 3 };
+    const fair = rt.every((_, i) => { let r = 0, q = 0; for (let j = 0; j < n; j++) { r += s[i * n + j]; q += s[j * n + i]; } return r > 0 && r < n && q > 0 && q < n; });
+    if (fair && (lv > 20 || Math.max(...rt, ...ct) < 100) && solvable(n, v, rt, ct)) return { lv, n, v, s, m: Array(n * n).fill(0), h: 3 };
   }
 }
 
@@ -13523,9 +13533,9 @@ function make(lv) {
 const color = (i) => 'hsl(' + Math.round(125 - i * 125 / 24) + ',75%,47%)';
 const stats = () => get('csStats', { w: 0, l: 0, max: 0, by: {} });
 function picker() {
-  game = null; put('csGame', null); const me = ++run;
+  game = null; put('csGame2', null); const me = ++run;
   body.innerHTML = '';
-  const tray = $('div', 'cs-tray'), msg = $('div', 'cs-msg', 'Zorluğunu çek'), go = $('button', 'cs-go', 'Karıştır');
+  const tray = $('div', 'cs-tray'), msg = $('div', 'cs-msg', 'Zorluğunu seç'), go = $('button', 'cs-go', 'Karıştır');
   for (let i = 0; i < 25; i++) { const d = $('i'); d.style.background = color(i); tray.appendChild(d); }
   body.append(tray, msg, go);
   go.onclick = () => {
@@ -13539,7 +13549,7 @@ function picker() {
       if (k++ < 24) return setTimeout(step, 55 + k * k / 4);
       last.className = 'on blink';
       msg.innerHTML = 'Zorluk seviyesi %' + (pick + 1) * 4 + '<br><small>Oyun başlıyor</small>';
-      setTimeout(() => { if (me !== run) return; game = make(pick + 1); put('csGame', game); board(); }, 1800);
+      setTimeout(() => { if (me !== run) return; game = make(pick + 1); put('csGame2', game); board(); }, 1800);
     };
     step();
   };
@@ -13575,7 +13585,7 @@ function board() {
     if (!!g.s[c] !== pen) {
       g.h--; cells[c].classList.add('bad'); setTimeout(() => cells[c].classList.remove('bad'), 450);
     } else g.m[c] = pen ? 1 : 2;
-    put('csGame', g); paint();
+    put('csGame2', g); paint();
     const won = g.s.every((s, i) => s ? true : g.m[i] === 2) || g.s.every((s, i) => s ? g.m[i] === 1 : true);
     if (g.h <= 0 || won) end(g, won, cells);
   };
@@ -13588,7 +13598,7 @@ function end(g, won, cells) {
   s.cur = won ? (s.cur || 0) + 1 : 0; s.best = Math.max(s.best || 0, s.cur);
   if (won && g.h === 3) s.clean = (s.clean || 0) + 1;
   s.last = [[g.lv, won ? 1 : 0]].concat(s.last || []).slice(0, 8);
-  put('csStats', s); put('csGame', null); game = null;
+  put('csStats', s); put('csGame2', null); game = null;
   if (won) {
     cells.forEach((b, c) => { b.classList.add(g.s[c] ? 'keep' : 'del'); if (g.s[c]) { b.style.animationDelay = (c % g.n + (c / g.n | 0)) * 90 + 'ms'; b.classList.add('win'); } });
     for (let i = 0; i < 26; i++) { const st = $('u', 'cs-star'); st.style.cssText = 'left:' + Math.random() * 95 + '%;top:' + Math.random() * 90 + '%;animation-delay:' + (0.6 + Math.random()) + 's'; body.appendChild(st); }
@@ -13597,7 +13607,8 @@ function end(g, won, cells) {
   setTimeout(() => { if (me !== run) return; body.classList.add('fade'); setTimeout(() => { if (me !== run) return; body.classList.remove('fade'); picker(); }, 500); }, won ? 3000 : 1800);
 }
 function medals() {
-  if (ov.querySelector('.cs-stats')) return ov.querySelector('.cs-stats').remove();
+  const old = ov.querySelector('.cs-stats');
+  if (old) { old.remove(); if (!old.classList.contains('cs-help')) return; }
   const s = stats(), p = $('div', 'cs-stats'), lost = s.lost || {}, total = s.w + s.l;
   const box = (v, t) => '<div><b>' + v + '</b><span>' + t + '</span></div>';
   const tiers = [['Kolay', 1, 7], ['Orta', 8, 14], ['Zor', 15, 20], ['Çok zor', 21, 25]].map(([name, a, b]) => {
@@ -13610,6 +13621,57 @@ function medals() {
     '<h4>Zorluk gruplarına göre</h4>' + tiers + '<h4>Seviye haritası (kazanma sayısı)</h4><div class="cs-map">' + map + '</div>' + (last ? '<h4>Son oyunlar</h4><ul>' + last + '</ul>' : '');
   ov.appendChild(p);
 }
+function help() {
+  const old = ov.querySelector('.cs-stats');
+  if (old) { old.remove(); if (old.classList.contains('cs-help')) return; }
+  const V = [5, 7, 9, 8, 6, 4, 3, 9, 5], S = [1, 0, 1, 0, 1, 1, 1, 1, 0], RT = [14, 10, 12], CT = [8, 15, 13];
+  const STEPS = [
+    { t: 'Şu küçük tabloyla öğrenelim.' },
+    { t: 'Kenardaki mavi sayılar hedeftir.', z: ['.r0', '.r1', '.r2', '.k0', '.k1', '.k2'] },
+    { t: 'Bu satırda kalanlar 14 etmeli.', z: ['.r0'] },
+    { t: '5 + 9 = 14. Fazla olan 7’yi sil.', tap: 1, pen: false, z: ['.c1'] },
+    { t: 'Şimdi kaleme geçelim.', sw: true, z: ['.cs-sw'] },
+    { t: 'Kalemle 5’i yuvarlak içine al.', tap: 0, pen: true, z: ['.c0'] },
+    { t: 'Soluk sayı: seçtiklerinin toplamı.', pen: true, z: ['.r0'] },
+    { t: 'Şimdi 9’u da seç.', tap: 2, pen: true, z: ['.c2'] },
+    { t: 'Yeşil oldu, bu satır tamam!', pen: true, z: ['.r0'] },
+    { t: 'Yanlış hamle bir kalp götürür.', pen: true, z: ['.cs-hearts'] },
+    { t: 'Kalan iki satırı sen çöz.', free: true, pen: true }
+  ];
+  const p = $('div', 'cs-stats cs-help');
+  let at = 0, pen = false, m = [], x0 = null;
+  const reset = () => { m = Array(9).fill(0); STEPS.slice(0, at).forEach((s) => { if (s.tap != null) m[s.tap] = S[s.tap] ? 1 : 2; }); pen = STEPS[at].sw ? false : !!STEPS[at].pen; };
+  const go = (i) => { at = Math.max(0, Math.min(STEPS.length - 1, i)); reset(); draw(); };
+  const solved = () => S.every((s, i) => s || m[i] === 2) || S.every((s, i) => !s || m[i] === 1);
+  const draw = (bad) => {
+    const s = STEPS[at], done = s.free && solved();
+    const sum = (ids, t) => { let a = 0, any = false, ok = true; ids.forEach((c) => { if (m[c] === 1) { a += V[c]; any = true; } if (S[c] && m[c] !== 1) ok = false; }); return { html: t + (any ? '<small>' + a + '</small>' : ''), ok }; };
+    const line = (cls, ids, t) => { const r = sum(ids, t); return '<span class="cs-t ' + cls + (r.ok ? ' ok' : '') + '">' + r.html + '</span>'; };
+    let g = '<span></span>' + [0, 1, 2].map((j) => line('k' + j, [j, j + 3, j + 6], CT[j])).join('');
+    for (let i = 0; i < 3; i++) g += line('r' + i, [i * 3, i * 3 + 1, i * 3 + 2], RT[i]) + [0, 1, 2].map((j) => { const c = i * 3 + j; return '<button class="c' + c + (m[c] === 1 ? ' keep' : m[c] === 2 ? ' del' : '') + (bad === c ? ' bad' : '') + '"><em>' + V[c] + '</em></button>'; }).join('');
+    const wait = s.tap != null || s.sw || (s.free && !done);
+    p.innerHTML = '<div class="cs-say">' + (done ? 'Harika, artık hazırsın!' : s.t) + '</div><div class="cs-hearts">' + HEART + HEART + HEART + '</div><div class="cs-grid">' + g + '</div>' +
+      '<div class="cs-sw' + (pen ? ' pen' : '') + '"><b></b><span>' + ERA + 'Silgi</span><span>' + PEN + 'Kalem</span></div>' +
+      '<div class="cs-nav"><button class="prev"' + (at ? '' : ' disabled') + '>Geri</button><small>' + (at + 1) + ' / ' + STEPS.length + '</small><button class="next"' + (wait ? ' disabled' : '') + '>' + (done ? 'Oyuna dön' : 'İleri') + '</button></div>';
+    (s.z || []).forEach((q) => { const e = p.querySelector(q); if (e) e.classList.add('zoom'); });
+    p.querySelector('.prev').onclick = () => go(at - 1);
+    p.querySelector('.next').onclick = () => { if (done) p.remove(); else go(at + 1); };
+    p.querySelector('.cs-sw').onclick = () => { if (s.sw) go(at + 1); else if (s.free) { pen = !pen; draw(); } };
+    p.querySelectorAll('.cs-grid button').forEach((b, c) => {
+      b.onclick = () => {
+        if (s.tap === c) go(at + 1);
+        else if (s.free && !m[c]) { if (!!S[c] === pen) { m[c] = pen ? 1 : 2; draw(); } else draw(c); }
+      };
+    });
+  };
+  p.onpointerdown = (e) => { x0 = e.clientX; };
+  p.onpointerup = (e) => {
+    if (x0 == null) return;
+    const d = e.clientX - x0, s = STEPS[at]; x0 = null;
+    if (d > 60) go(at - 1); else if (d < -60 && s.tap == null && !s.sw && !s.free) go(at + 1);
+  };
+  ov.appendChild(p); go(0);
+}
 function open() {
   if (ov || dead) return;
   try { document.activeElement.blur(); } catch (e) {}
@@ -13619,11 +13681,13 @@ function open() {
   const again = $('button', 'cs-new', svg('<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>'));
   again.setAttribute('aria-label', 'Yeni oyun'); bar.appendChild(again);
   again.onclick = () => { const p = ov.querySelector('.cs-stats'); if (p) p.remove(); body.classList.remove('fade'); picker(); };
+  const q = $('button', 'cs-q', svg('<path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .600-1.500 1.200-1.500 2.400M12 18h.01"/>'));
+  q.setAttribute('aria-label', 'Nasıl oynanır'); q.onclick = help; bar.appendChild(q);
   bar.children[0].onclick = close; bar.children[1].onclick = medals;
   body = $('div', 'cs-body'); ov.append(bar, body);
   ['click', 'pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend'].forEach((t) => ov.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
   document.body.appendChild(ov); fit();
-  const saved = get('csGame', null);
+  const saved = get('csGame2', null);
   const big = saved && saved.lv <= 20 && saved.v && saved.v.some((x, c) => { let r = 0, k = 0; for (let j = 0; j < saved.n; j++) { const a = (c / saved.n | 0) * saved.n + j, b = j * saved.n + c % saved.n; if (saved.s[a]) r += saved.v[a]; if (saved.s[b]) k += saved.v[b]; } return r > 99 || k > 99; });
   if (saved && saved.v && saved.h > 0 && !big) { game = saved; board(); } else picker();
   tx({ s: 'cs-in', v: 1 });
