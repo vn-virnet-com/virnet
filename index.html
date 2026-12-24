@@ -13457,15 +13457,19 @@ place();
 .cs-stats{position:absolute;inset:50px 0 0;overflow:auto;padding:20px 24px;background:var(--c-1a,#1a1a1a);z-index:2}
 .mob .cs-stats{top:calc(50px + var(--vn-top,0px))}
 #cs-game .cs-bar .cs-new{margin-left:auto}
-.cs-help{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:16px;touch-action:pan-y}
-.cs-say{font-size:clamp(13px,4vw,17px);font-weight:600;white-space:nowrap;text-align:center}
+.cs-help{display:flex;flex-direction:column;align-items:center;padding:16px}
+.cs-say{font-size:clamp(14px,4.2vw,18px);font-weight:600;text-align:center;min-height:48px;margin-top:4vh;transition:transform .7s,opacity .3s}
+.cs-say.mid{transform:translateY(28vh)}.cs-say.big{font-size:clamp(20px,6.5vw,28px);transform:translateY(28vh)}.cs-say.off{opacity:0}
+.cs-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.cs-help .off:not(.cs-say){opacity:0;transform:translateY(16px);pointer-events:none}
 .cs-help .cs-grid{grid-template-columns:repeat(4,1fr);width:min(80vw,260px);font-size:22px;gap:6px}
-.cs-help .cs-grid button.del{opacity:1}
-.cs-help .zoom{transform:scale(1.22);outline:2px solid #ffd23f;outline-offset:2px;border-radius:12px;z-index:1}
-.cs-help .cs-grid>*,.cs-help .cs-hearts,.cs-help .cs-sw{transition:transform .25s}
-.cs-nav{display:flex;align-items:center;gap:18px}
-#cs-game .cs-nav button{border:0;border-radius:99px;padding:10px 20px;background:#3b9dff;color:#fff}
-#cs-game .cs-nav button:disabled{opacity:.3}
+.cs-help .cs-grid>*,.cs-help .cs-hearts,.cs-help .cs-sw,.cs-eq,.cs-strip{transition:transform .4s,opacity .4s}
+.cs-eq{font-size:26px;font-weight:700;min-height:32px}
+.cs-strip{display:grid;grid-template-columns:repeat(5,28px);gap:6px}.cs-strip i{aspect-ratio:1;border-radius:8px}
+#cs-game .zoom{transform:scale(1.2);outline:2px solid #ffd23f;outline-offset:2px;border-radius:12px;z-index:3}
+#cs-game .point{animation:csPoint .6s ease-in-out infinite alternate}
+@keyframes csPoint{to{transform:scale(1.32);box-shadow:0 0 18px #ffd23f}}
+#cs-game .cs-skip{border:0;background:none;opacity:.5;font-size:12px;padding:8px}
 .cs-stats h4{margin:22px 0 10px;font-size:14px}
 .cs-boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
 .cs-boxes div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;border-radius:14px;background:rgba(128,128,128,.15);text-align:center}
@@ -13621,56 +13625,96 @@ function medals() {
     '<h4>Zorluk gruplarına göre</h4>' + tiers + '<h4>Seviye haritası (kazanma sayısı)</h4><div class="cs-map">' + map + '</div>' + (last ? '<h4>Son oyunlar</h4><ul>' + last + '</ul>' : '');
   ov.appendChild(p);
 }
-function help() {
+function help(forced) {
   const old = ov.querySelector('.cs-stats');
   if (old) { old.remove(); if (old.classList.contains('cs-help')) return; }
-  const V = [5, 7, 9, 8, 6, 4, 3, 9, 5], S = [1, 0, 1, 0, 1, 1, 1, 1, 0], RT = [14, 10, 12], CT = [8, 15, 13];
-  const STEPS = [
-    { t: 'Şu küçük tabloyla öğrenelim.' },
-    { t: 'Kenardaki mavi sayılar hedeftir.', z: ['.r0', '.r1', '.r2', '.k0', '.k1', '.k2'] },
-    { t: 'Bu satırda kalanlar 14 etmeli.', z: ['.r0'] },
-    { t: '5 + 9 = 14. Fazla olan 7’yi sil.', tap: 1, pen: false, z: ['.c1'] },
-    { t: 'Şimdi kaleme geçelim.', sw: true, z: ['.cs-sw'] },
-    { t: 'Kalemle 5’i yuvarlak içine al.', tap: 0, pen: true, z: ['.c0'] },
-    { t: 'Soluk sayı: seçtiklerinin toplamı.', pen: true, z: ['.r0'] },
-    { t: 'Şimdi 9’u da seç.', tap: 2, pen: true, z: ['.c2'] },
-    { t: 'Yeşil oldu, bu satır tamam!', pen: true, z: ['.r0'] },
-    { t: 'Yanlış hamle bir kalp götürür.', pen: true, z: ['.cs-hearts'] },
-    { t: 'Kalan iki satırı sen çöz.', free: true, pen: true }
-  ];
-  const p = $('div', 'cs-stats cs-help');
-  let at = 0, pen = false, m = [], x0 = null;
-  const reset = () => { m = Array(9).fill(0); STEPS.slice(0, at).forEach((s) => { if (s.tap != null) m[s.tap] = S[s.tap] ? 1 : 2; }); pen = STEPS[at].sw ? false : !!STEPS[at].pen; };
-  const go = (i) => { at = Math.max(0, Math.min(STEPS.length - 1, i)); reset(); draw(); };
-  const solved = () => S.every((s, i) => s || m[i] === 2) || S.every((s, i) => !s || m[i] === 1);
-  const draw = (bad) => {
-    const s = STEPS[at], done = s.free && solved();
-    const sum = (ids, t) => { let a = 0, any = false, ok = true; ids.forEach((c) => { if (m[c] === 1) { a += V[c]; any = true; } if (S[c] && m[c] !== 1) ok = false; }); return { html: t + (any ? '<small>' + a + '</small>' : ''), ok }; };
-    const line = (cls, ids, t) => { const r = sum(ids, t); return '<span class="cs-t ' + cls + (r.ok ? ' ok' : '') + '">' + r.html + '</span>'; };
-    let g = '<span></span>' + [0, 1, 2].map((j) => line('k' + j, [j, j + 3, j + 6], CT[j])).join('');
-    for (let i = 0; i < 3; i++) g += line('r' + i, [i * 3, i * 3 + 1, i * 3 + 2], RT[i]) + [0, 1, 2].map((j) => { const c = i * 3 + j; return '<button class="c' + c + (m[c] === 1 ? ' keep' : m[c] === 2 ? ' del' : '') + (bad === c ? ' bad' : '') + '"><em>' + V[c] + '</em></button>'; }).join('');
-    const wait = s.tap != null || s.sw || (s.free && !done);
-    p.innerHTML = '<div class="cs-say">' + (done ? 'Harika, artık hazırsın!' : s.t) + '</div><div class="cs-hearts">' + HEART + HEART + HEART + '</div><div class="cs-grid">' + g + '</div>' +
-      '<div class="cs-sw' + (pen ? ' pen' : '') + '"><b></b><span>' + ERA + 'Silgi</span><span>' + PEN + 'Kalem</span></div>' +
-      '<div class="cs-nav"><button class="prev"' + (at ? '' : ' disabled') + '>Geri</button><small>' + (at + 1) + ' / ' + STEPS.length + '</small><button class="next"' + (wait ? ' disabled' : '') + '>' + (done ? 'Oyuna dön' : 'İleri') + '</button></div>';
-    (s.z || []).forEach((q) => { const e = p.querySelector(q); if (e) e.classList.add('zoom'); });
-    p.querySelector('.prev').onclick = () => go(at - 1);
-    p.querySelector('.next').onclick = () => { if (done) p.remove(); else go(at + 1); };
-    p.querySelector('.cs-sw').onclick = () => { if (s.sw) go(at + 1); else if (s.free) { pen = !pen; draw(); } };
-    p.querySelectorAll('.cs-grid button').forEach((b, c) => {
-      b.onclick = () => {
-        if (s.tap === c) go(at + 1);
-        else if (s.free && !m[c]) { if (!!S[c] === pen) { m[c] = pen ? 1 : 2; draw(); } else draw(c); }
-      };
-    });
+  const V = [5, 7, 9, 8, 6, 4, 3, 9, 5], S = [1, 0, 1, 0, 1, 1, 1, 1, 0];
+  const p = $('div', 'cs-stats cs-help', '<div class="cs-say"></div><div class="cs-stage"><div class="cs-eq off"></div><div class="cs-hearts off">' + [0, 1, 2].map(() => '<span>' + HEART + '</span>').join('') + '</div><div class="cs-grid"></div><div class="cs-sw off"><b></b><span>' + ERA + 'Silgi</span><span>' + PEN + 'Kalem</span></div><div class="cs-strip off"></div></div><button class="cs-skip">Eğitimi kapat</button>');
+  const q = (s) => p.querySelector(s), say = q('.cs-say'), grid = q('.cs-grid'), sw = q('.cs-sw'), eq = q('.cs-eq'), hearts = q('.cs-hearts'), strip = q('.cs-strip');
+  const make1 = (tag, cls, h) => { const e = $(tag, cls + ' off', h); grid.appendChild(e); return e; };
+  const T = [], R = [], C = [];
+  make1('span', '');
+  [8, 15, 13].forEach((t) => T.push(make1('span', 'cs-t', t)));
+  [14, 10, 12].forEach((t, i) => { R.push(make1('span', 'cs-t', t)); for (let j = 0; j < 3; j++) C.push(make1('button', '', '<em>' + V[i * 3 + j] + '</em>')); });
+  for (let i = 0; i < 25; i++) { const d = $('i'); d.style.background = color(i); strip.appendChild(d); }
+  strip.style.display = 'none';
+  q('.cs-skip').onclick = () => p.remove();
+  ov.appendChild(p);
+  const lock = (v) => [1, 2, 3].forEach((i) => { const b = ov.querySelectorAll('.cs-bar button')[i]; b.disabled = v; b.style.opacity = v ? 0.35 : ''; });
+  if (forced) { q('.cs-skip').style.display = 'none'; lock(true); }
+  const alive = () => { if (!p.isConnected) throw 0; };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)).then(alive);
+  const show = (...e) => e.forEach((x) => x.classList.remove('off'));
+  const zoom = (...e) => { ov.querySelectorAll('.zoom').forEach((x) => x.classList.remove('zoom')); e.forEach((x) => x.classList.add('zoom')); };
+  const tell = async (text, extra) => {
+    say.classList.add('off'); await wait(300);
+    say.textContent = text; say.classList.remove('off'); await wait(1500 + text.length * 55 + (extra || 0));
   };
-  p.onpointerdown = (e) => { x0 = e.clientX; };
-  p.onpointerup = (e) => {
-    if (x0 == null) return;
-    const d = e.clientX - x0, s = STEPS[at]; x0 = null;
-    if (d > 60) go(at - 1); else if (d < -60 && s.tap == null && !s.sw && !s.free) go(at + 1);
+  /* parmakla gösterilen yere dokunulana kadar bekler */
+  const touch = async (el, text) => {
+    say.classList.add('off'); await wait(300);
+    say.textContent = text; say.classList.remove('off'); zoom(el); el.classList.add('point');
+    await new Promise((r) => el.addEventListener('click', r, { once: true }));
+    alive(); el.classList.remove('point'); zoom();
   };
-  ov.appendChild(p); go(0);
+  const circle = (c, row, sum) => { C[c].classList.add('keep'); R[row].innerHTML = [14, 10, 12][row] + '<small>' + sum + '</small>'; };
+  const run = async () => {
+    say.className = 'cs-say big'; say.textContent = 'Cross Sums Oyunu Eğitimi'; await wait(2200);
+    say.classList.add('off'); await wait(700);
+    say.className = 'cs-say mid'; say.textContent = 'Bu oyunda hedef rakamlar vardır.'; await wait(2200);
+    say.classList.remove('mid'); await wait(800);
+    show(R[0]); zoom(R[0]); await wait(1800);
+    await tell('Ona ulaşmak için şunu yapmalıyız.');
+    for (const c of [0, 1, 2]) { show(C[c]); await wait(500); }
+    await tell('Yanındaki sayılardan bazılarını seçeriz.'); zoom();
+    await tell('Seçtiklerimizin toplamı 14 olmalı.');
+    show(eq); eq.textContent = '5 + 9 = 14'; zoom(C[0], C[2]); await wait(2600);
+    await tell('Demek ki 7 fazla. Onu sileceğiz.'); eq.classList.add('off');
+    show(sw); zoom(sw); await tell('Alttaki anahtar şu an Silgi’de.');
+    await touch(C[1], '👆 Şimdi 7’ye dokun ve sil.'); C[1].classList.add('del');
+    await tell('Harika! 7 silindi.');
+    await touch(sw, '👆 Kaleme geçmek için anahtara dokun.'); sw.classList.add('pen');
+    await tell('Kalem, kalacak sayıyı yuvarlak içine alır.');
+    await touch(C[0], '👆 5’e dokun.'); circle(0, 0, 5);
+    zoom(R[0]); await tell('Hedefin altındaki soluk sayıya bak.', 800);
+    await tell('O, seçtiklerinin toplamıdır: şimdilik 5.');
+    await touch(C[2], '👆 Şimdi 9’a dokun.'); circle(2, 0, 14); R[0].classList.add('ok'); zoom(R[0]);
+    await tell('Toplam 14 oldu, hedef yeşile döndü!', 500); zoom();
+    show(C[3], C[4], C[5], C[6], C[7], C[8], R[1], R[2]); await tell('Gerçek tabloda birçok satır vardır.');
+    show(...T); zoom(...T); await tell('Üstteki sayılar sütunların hedefidir.'); zoom();
+    await tell('Her satır VE her sütun tutmalıdır.');
+    show(hearts); zoom(hearts); await tell('Bunlar canların. 3 tane kalbin var.');
+    zoom(C[4]); await tell('Mesela 6 lazımken onu silmeye çalışsak...');
+    C[4].classList.add('bad'); await wait(600); C[4].classList.remove('bad'); hearts.children[2].classList.add('gone'); zoom(hearts);
+    await tell('Kare silinmez ama bir kalp gider.');
+    await tell('Üç kalp biterse oyunu kaybedersin.'); zoom();
+    zoom(R[1], C[3], C[4], C[5]); await tell('İkinci satır: hedef 10. 6 + 4 = 10.');
+    await touch(sw, '👆 8 fazla. Önce Silgi’ye geç.'); sw.classList.remove('pen');
+    await touch(C[3], '👆 8’i sil.'); C[3].classList.add('del');
+    await touch(sw, '👆 Yeniden Kalem’e geç.'); sw.classList.add('pen');
+    await touch(C[4], '👆 6’yı yuvarlağa al.'); circle(4, 1, 6);
+    await touch(C[5], '👆 4’ü yuvarlağa al.'); circle(5, 1, 10); R[1].classList.add('ok');
+    zoom(R[2], C[6], C[7], C[8]); await tell('Son satır: hedef 12. 3 + 9 = 12.');
+    await touch(C[6], '👆 3’ü yuvarlağa al.'); circle(6, 2, 3);
+    await touch(C[7], '👆 9’u yuvarlağa al.'); circle(7, 2, 12); R[2].classList.add('ok');
+    C[8].classList.add('del'); zoom(...T);
+    T.forEach((t, j) => { t.innerHTML = [8, 15, 13][j] + '<small>' + [8, 15, 13][j] + '</small>'; t.classList.add('ok'); });
+    await tell('Bak, sütunlar da tuttu: 5 + 3 = 8.', 800); zoom();
+    [0, 2, 4, 5, 6, 7].forEach((c, i) => { C[c].style.animationDelay = i * 120 + 'ms'; C[c].classList.add('win'); });
+    await tell('Tablo tamamlanınca kazanırsın! 🎉', 600);
+    [grid, hearts, sw].forEach((e) => { e.style.display = 'none'; }); eq.style.display = 'none';
+    strip.style.display = ''; show(strip); await tell('Oyundan önce Karıştır’a basarsın.');
+    await tell('Zorluk rastgele seçilir: yeşil kolay.'); await tell('Kırmızıya gittikçe zorlaşır.');
+    strip.style.display = 'none';
+    const bar = ov.querySelectorAll('.cs-bar button'); /* çarpı, madalya, yenile, ? */
+    zoom(bar[2]); await tell('Sağ üstteki ok yeni oyun getirir.');
+    zoom(bar[1]); await tell('Madalyada skorların durur.');
+    zoom(bar[3]); await tell('Soru işareti bu eğitimi açar.');
+    zoom(bar[0]); await tell('Çarpı oyunu kapatır, tablon saklanır.');
+    await tell('Çarpı sarı yanarsa yeni mesaj var demek.'); zoom();
+    say.className = 'cs-say big'; await tell('Hazırsın, iyi oyunlar!'); put('csLearned', 1); if (forced) lock(false); p.remove();
+  };
+  run().catch(() => {}).then(() => { if (ov) ov.querySelectorAll('.cs-bar .zoom').forEach((x) => x.classList.remove('zoom')); });
 }
 function open() {
   if (ov || dead) return;
@@ -13682,7 +13726,7 @@ function open() {
   again.setAttribute('aria-label', 'Yeni oyun'); bar.appendChild(again);
   again.onclick = () => { const p = ov.querySelector('.cs-stats'); if (p) p.remove(); body.classList.remove('fade'); picker(); };
   const q = $('button', 'cs-q', svg('<path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .600-1.500 1.200-1.500 2.400M12 18h.01"/>'));
-  q.setAttribute('aria-label', 'Nasıl oynanır'); q.onclick = help; bar.appendChild(q);
+  q.setAttribute('aria-label', 'Nasıl oynanır'); q.onclick = () => help(); bar.appendChild(q);
   bar.children[0].onclick = close; bar.children[1].onclick = medals;
   body = $('div', 'cs-body'); ov.append(bar, body);
   ['click', 'pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend'].forEach((t) => ov.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
@@ -13690,6 +13734,7 @@ function open() {
   const saved = get('csGame2', null);
   const big = saved && saved.lv <= 20 && saved.v && saved.v.some((x, c) => { let r = 0, k = 0; for (let j = 0; j < saved.n; j++) { const a = (c / saved.n | 0) * saved.n + j, b = j * saved.n + c % saved.n; if (saved.s[a]) r += saved.v[a]; if (saved.s[b]) k += saved.v[b]; } return r > 99 || k > 99; });
   if (saved && saved.v && saved.h > 0 && !big) { game = saved; board(); } else picker();
+  if (!get('csLearned', 0)) help(true);
   tx({ s: 'cs-in', v: 1 });
 }
 function fit() {
