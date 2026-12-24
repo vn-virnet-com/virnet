@@ -1956,6 +1956,7 @@ body.lv-admin #tool-pad.tp-plus > .tb-grp > #tb-motor#tb-motor#tb-motor#tb-motor
 #motor-modal :is(button, input) { font: 600 15px/1.2 'Lexend', sans-serif; padding: 12px; border-radius: 12px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; text-align: center; }
 #motor-modal button:disabled { opacity: .3; }
 .call-card[data-tone="b"] { --tc: #3b9dff; --tk: 28%; border-color: #3b9dff; }
+.call-card[data-tone="p"] { --tc: #a855f7; --tk: 28%; border-color: #a855f7; }
 /* AI-MOT çalışıyorsa gradyan açık mavi */
 :root { --mg: 255,214,40; }
 html.motor-ai { --mg: 110,200,255; }
@@ -10255,7 +10256,7 @@ function card(title, tone, sub) {
 const c = document.createElement('div'); c.className = 'call-card';
 if (tone) c.dataset.tone = tone;
 const t = document.createElement('div'); t.className = 'call-name'; t.textContent = title; c.appendChild(t);
-if (title === 'Motor Şu Anda Yavaş' && window.__csCard) window.__csCard(c);
+if (title === 'Beklerken Oyun Oynamak İster Misin?' && window.__csCard) window.__csCard(c);
 if (sub) { const u = document.createElement('div'); u.className = 'call-title'; u.textContent = sub; c.appendChild(u); }
 return c;
 }
@@ -10405,6 +10406,7 @@ aiFail = { id: id, el: aiResult('') };
 }
 window.__motorHello = () => { send(); aiFlush(); };
 window.__motorRx = (d) => {
+if (d.s === 'offer') { if (!admin()) { const k = lastMsg; post(card('Beklerken Oyun Oynamak İster Misin?', 'p')); lastMsg = k; } return; }
 if (d.s === 'ai-ask' || d.s === 'ai-run' || d.s === 'ai-no') { aiRx(d); return; }
 if (d.s === 'freeze') { if (!admin()) { const k = lastMsg; post(card('Motor Şu Anda Yavaş', 'b')); lastMsg = k; } return; }
 if (!(d.rev >= st.rev) || ['cd', 'on', 'cancel', 'stop', 'hold'].indexOf(d.s) === -1) return;
@@ -10456,6 +10458,10 @@ else btn('Motoru Beklet', () => { close(); if (st.s === 'on') set('hold'); }).di
 btn('Motoru Dondur', () => {
 close(); const k = lastMsg; post(card('Motor Şu Anda Yavaş', 'b')); lastMsg = k;
 if (isConnected()) { try { conn.send({ type: 'motor', s: 'freeze' }); } catch (e) {} }
+});
+btn('Oyun Teklifi', () => {
+close(); const k = lastMsg; post(card('Beklerken Oyun Oynamak İster Misin?', 'p')); lastMsg = k;
+if (isConnected()) { try { conn.send({ type: 'motor', s: 'offer' }); } catch (e) {} }
 });
 btn('AI-MOT', () => { close(); aiAsk(); }).disabled = !!aiWait || !isConnected();
 btn('Vazgeç', close);
