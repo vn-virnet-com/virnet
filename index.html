@@ -914,6 +914,7 @@ box-shadow: 0 2px 10px rgba(var(--sh),0.6); user-select: none; -webkit-user-sele
 .new-badge svg { display: block; stroke: currentColor; }
 #new-notes-badge { right: 8px; }
 #new-msg-badge { left: 8px; z-index: 30; }
+#new-dm-badge { right: 8px; z-index: 30; }
 @keyframes new-badge-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
 @media (max-width: 768px) { .new-badge.show { display: flex; animation: new-badge-blink 1s ease-in-out infinite; } }
 @media (pointer: coarse) {
@@ -2357,6 +2358,7 @@ else { root.classList.add('pin-locked'); }
   <div id="bp-tabs"><div id="bp-tabs-in"><div id="bp-pill"></div><button type="button" class="bp-tab on" data-p="0" aria-label="Bildirim" title="Bildirim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bp-dot"></span></button><button type="button" class="bp-tab" data-p="1" aria-label="Profil" title="Profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg><span class="bp-dot"></span></button><button type="button" class="bp-tab" data-p="2" aria-label="Mesajlar" title="Mesajlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="bp-dot"></span></button><button type="button" class="bp-tab bp-cmd" data-p="chat" aria-label="CMD (sohbet)" title="CMD"><span class="bp-cmd-t">CMD</span><span class="bp-dot"></span></button></div></div>
 </div>
   <div id="new-msg-badge" class="new-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"></polyline></svg><span>Yeni</span></div>
+  <div id="new-dm-badge" class="new-badge"><span>Yeni</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg></div>
 </div>
 </div>
 </div>
@@ -7124,6 +7126,7 @@ function updateBadges() {
 const mob = isMobileLayout();
 newNotesBadge.classList.toggle('show', (mob && view === 'chat' && unreadNotes) || !!(window.__dmBadge && window.__dmBadge()));
 newMsgBadge.classList.toggle('show', mob && view === 'notes' && unreadMsgs);
+{ const db = document.getElementById('new-dm-badge'); if (db) db.classList.toggle('show', mob && view === 'notes' && bpPage !== 2 && !!(window.__dmPend && window.__dmPend())); }
 { const cb = document.querySelector('.bp-cmd'); if (cb) cb.classList.toggle('new', mob && view === 'notes' && unreadMsgs); }
 try { updatePageBadges(); } catch (e) {}
 }
@@ -7156,7 +7159,16 @@ function noteIncomingMessage(info) {
 if (window.__dmCtx && window.__dmCtx()) return;
 if (isMobileLayout() && view === 'notes') { unreadMsgs = true; yeniChatAt = Date.now(); updateBadges(); restartBadgeBlink(newMsgBadge); }
 }
+function alertOverlays() {
+const g = document.querySelector('#cs-game .cs-bar button');
+if (g) g.classList.add('alert');
+[['np-back', 'notes-pop'], ['onp-back', 'onotes-pop']].forEach((x) => {
+const b = document.getElementById(x[0]), p = document.getElementById(x[1]);
+if (b && p && p.classList.contains('show')) b.classList.add('alert');
+});
+}
 function noteIncomingNotif(i) {
+alertOverlays();
 if (isMobileLayout() && view === 'chat') { unreadNotes = true; yeniNotifAt = Date.now(); yeniNotifPage = i; updateBadges(); restartBadgeBlink(newNotesBadge); }
 }
 newMsgBadge.addEventListener('click', (e) => {
@@ -7164,6 +7176,10 @@ e.stopImmediatePropagation();
 if (window.__dmCtx && window.__dmCtx() && window.__dmToMain) { try { window.__dmToMain(); } catch (er) {} }
 unreadMsgs = false;
 setView('chat');
+});
+document.getElementById('new-dm-badge').addEventListener('click', (e) => {
+e.stopImmediatePropagation();
+bpSetPage(2);
 });
 newNotesBadge.addEventListener('click', (e) => {
 e.stopImmediatePropagation();
@@ -7312,7 +7328,7 @@ if (n.nodeType === 1 && n.classList && n.classList.contains('msg') &&
 }).observe(chatArea, { childList: true });
 const watchCls = [
 ['notes-btn', 'unseen'],
-['pane-notes', 'pane-unseen'], ['new-notes-badge', 'show'], ['new-msg-badge', 'show']
+['pane-notes', 'pane-unseen'], ['new-notes-badge', 'show'], ['new-msg-badge', 'show'], ['new-dm-badge', 'show']
 ];
 watchCls.forEach(([id, cls]) => {
 const el = document.getElementById(id);
@@ -7729,6 +7745,7 @@ document.getElementById('bp-tabs-in').style.setProperty('--bp-page', String(p));
 if (instant) { void bellPop.offsetWidth; bellPop.classList.remove('no-anim'); }
 document.querySelectorAll('.bp-tab').forEach((b, k) => b.classList.toggle('on', k === p));
 bpUnread[p] = false;
+try { updateBadges(); } catch (e) {}
 if (p !== 1) { try { pfSetEdit(false); } catch (e) {} try { if (window.__pfDetClose) window.__pfDetClose(); } catch (e) {} }
 if (p === 1) { try { pfRender(); } catch (e) {} }
 bpDots();
@@ -7893,7 +7910,22 @@ const SV_GRP = '<svg class="gico" viewBox="0 0 24 24" aria-hidden="true"><path d
 const holders = {}, scrolls = {}, drafts = {}, sticks = {};
 let ctxId = '';
 let barEl = null, barAv = null, barNm = null;
-function holder(id) { return holders[id] || (holders[id] = document.createElement('div')); }
+const seenMsg = new WeakSet();
+const msgWatch = new MutationObserver((muts) => {
+muts.forEach((m) => m.addedNodes.forEach((n) => {
+if (n.nodeType !== 1 || !n.classList.contains('msg') || seenMsg.has(n)) return;
+seenMsg.add(n);
+if (['own-msg', 'typing-msg', 'live-msg', 'lp-clone'].some((c) => n.classList.contains(c))) return;
+const inCmd = ctxId ? n.parentNode === holders[''] : n.parentNode === chatArea;
+if (inCmd) { alertOverlays(); window.__dmMainNew(); }
+else if (n.parentNode === chatArea) alertOverlays();
+}));
+});
+msgWatch.observe(chatArea, { childList: true });
+function holder(id) {
+if (!holders[id]) { holders[id] = document.createElement('div'); if (id === '') msgWatch.observe(holders[id], { childList: true }); }
+return holders[id];
+}
 function swapStore(id) {
 if (id === ctxId) return;
 scrolls[ctxId] = chatArea.scrollTop; sticks[ctxId] = stickToBottom;
@@ -7929,6 +7961,7 @@ unread[t] = (unread[t] || 0) + 1;
 badgeOn = true;
 try { if (window.__vnFlagEye) window.__vnFlagEye(); } catch (e) {}
 yeniDmAt = Date.now();
+alertOverlays();
 setCounts();
 try { updateBadges(); if (isMobileLayout() ? view === 'chat' : dkPage !== 'msg') if (!ctxId) restartBadgeBlink(newNotesBadge); } catch (e) {}
 try { syncBarVis(); } catch (e) {}
@@ -7946,6 +7979,7 @@ const CTX_T = { gnote: 1, image: 1, audio: 1, delete: 1, edit: 1, react: 1, unre
 const CTX_DROP = { live: 1, 'live-stop': 1, typing: 1, 'typing-stop': 1, rec: 1, 'rec-stop': 1, 'img-start': 1 };
 function isCtxMsg(d) { return !!d && typeof d === 'object' && (d.type === undefined ? typeof d.text === 'string' : !!CTX_T[d.type]); }
 window.__dmCtx = function () { return ctxId; };
+window.__dmPend = function () { return !window.__motorLock && (reqNew || (badgeOn && Object.keys(unread).some((k) => unread[k] > 0))); };
 window.__dmClearBadge = function () { badgeOn = false; reqNew = false; };
 window.__dmToMain = function () { enterCtx(''); mainUnread = false; };
 window.__dmLeave = function () { leaveDm(); };
@@ -8386,7 +8420,7 @@ if (dmKey(x.m) !== dmKey(l)) { list[i] = x.m; ch = true; }
 need.forEach((q) => { const k = q.id + ':' + q.ph; if (dmPhWait[k] && Date.now() - dmPhWait[k] < 120000) return; dmPhWait[k] = Date.now(); try { if (isConnected()) conn.send({ type: 'dm-photo-req', id: q.id, ph: q.ph }); } catch (e) {} });
 if (ch) { try { purge(); } catch (e) {} save(); render(); try { paintCur(); } catch (e) {} }
 fresh.forEach((r) => { try { bump({ msgId: 'dm-new:' + r.id }, r.id); } catch (e) {} });
-if (reqFresh) { try { if (window.__vnFlagEye) window.__vnFlagEye(); } catch (e) {} reqNew = true; yeniDmAt = Date.now(); try { updateBadges(); if (isMobileLayout() ? view === 'chat' : dkPage !== 'msg') restartBadgeBlink(newNotesBadge); } catch (e) {} try { syncBarVis(); } catch (e) {} }
+if (reqFresh) { try { if (window.__vnFlagEye) window.__vnFlagEye(); } catch (e) {} reqNew = true; yeniDmAt = Date.now(); alertOverlays(); try { updateBadges(); if (isMobileLayout() ? view === 'chat' : dkPage !== 'msg') restartBadgeBlink(newNotesBadge); } catch (e) {} try { syncBarVis(); } catch (e) {} }
 try { const pn = d.pin; if (pn && typeof pn.id === 'string' && pn.id.length <= 40 && typeof pn.rev === 'number' && pn.rev > pinRev) { pinId = pn.id; pinRev = pn.rev; savePin(); render(); } } catch (e) {}
 if (!d.re || stale) send(true);
 };
@@ -9395,15 +9429,6 @@ notesBtn.addEventListener('contextmenu', (e) => e.preventDefault());
 const npBack = document.getElementById('np-back');
 if (npBack && window.MutationObserver) {
 try {
-new MutationObserver((muts) => {
-if (!notesPop.classList.contains('show')) return;
-for (const m of muts) {
-for (const n of m.addedNodes) {
-if (n.nodeType === 1 && n.classList && n.classList.contains('msg') &&
-!n.classList.contains('own-msg') && !n.classList.contains('typing-msg')) { npBack.classList.add('alert'); return; }
-}
-}
-}).observe(chatArea, { childList: true });
 let npWasShown = notesPop.classList.contains('show');
 new MutationObserver(() => {
 const now = notesPop.classList.contains('show');
@@ -9848,12 +9873,6 @@ back.addEventListener('mousedown', (e) => e.preventDefault());
 back.addEventListener('contextmenu', (e) => e.preventDefault());
 back.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (isShown()) close(); });
 try {
-new MutationObserver((muts) => {
-if (!isShown()) return;
-for (const m of muts) for (const n of m.addedNodes) {
-if (n.nodeType === 1 && n.classList && n.classList.contains('msg') && !n.classList.contains('own-msg') && !n.classList.contains('typing-msg')) { back.classList.add('alert'); return; }
-}
-}).observe(chatArea, { childList: true });
 new MutationObserver(() => { back.classList.remove('alert'); }).observe(pop, { attributes: true, attributeFilter: ['class'] });
 } catch (e) {}
 view.addEventListener('click', (e) => { if (!window.getSelection || window.getSelection().toString() === '') enterEdit(e); });
@@ -13540,9 +13559,10 @@ function solvable(n, v, rt, ct) {
   return st.every(Boolean);
 }
 function make(lv) {
-  const n = lv <= 5 ? 4 : lv <= 9 ? 5 : lv <= 20 ? 6 : lv <= 23 ? 7 : 8;
-  const lo = lv <= 17 ? 5 : 10, hi = lv <= 13 ? 15 : lv <= 20 ? 19 : lv <= 23 ? 35 : 29;
-  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const Z = { 21: [7, 10, 35, 1, 2], 22: [8, 10, 29, 1, 2], 23: [7, 15, 45, 5, 8], 24: [8, 15, 39, 8, 11], 25: [8, 25, 59, 14, 15] }[lv]; /* [boyut, en az, en çok, 3 basamaklı hedef alt, üst] */
+const n = Z ? Z[0] : lv <= 5 ? 4 : lv <= 9 ? 5 : 6;
+const lo = Z ? Z[1] : lv <= 17 ? 5 : 10, hi = Z ? Z[2] : lv <= 13 ? 15 : 19;
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   for (let k = 0; ; k++) {
     const v = [], s = [], rt = Array(n).fill(0), ct = Array(n).fill(0);
     for (let c = 0; c < n * n; c++) {
@@ -13552,14 +13572,14 @@ function make(lv) {
     }
     const fair = rt.every((_, i) => { let r = 0, q = 0; for (let j = 0; j < n; j++) { r += s[i * n + j]; q += s[j * n + i]; } return r > 0 && r < n && q > 0 && q < n; });
     if (!fair || (lv <= 20 && Math.max(...rt, ...ct) >= 100)) continue;
-    if (lv < 23) { if (solvable(n, v, rt, ct)) return { lv, n, v, s, m: Array(n * n).fill(0), h: 3 }; continue; }
-    /* zor bölüm: 1-2 üç basamaklı hedef + 2 gizli (?) hedef, yine tahminsiz çözülür */
+    if (!Z) { if (solvable(n, v, rt, ct)) return { lv, n, v, s, m: Array(n * n).fill(0), h: 3 }; continue; }
+    /* zor bölüm: seviyeye göre üç basamaklı hedefler + 2 gizli (?) hedef, yine tahminsiz çözülür */
     const all = rt.concat(ct), big = all.filter((t) => t >= 100).length;
-    if (big < 1 || big > 2 || !solvable(n, v, rt, ct)) continue;
+    if ((k < 4000 && (big < Z[3] || big > Z[4])) || !solvable(n, v, rt, ct)) continue;
     for (let a = 0; a < 20; a++) {
       /* ikisi de satır ya da ikisi de sütun: kesişirlerse o kare çözülemez */
       const i = rnd(0, n - 1), j = rnd(0, n - 1), row = Math.random() < 0.5, t = row ? rt : ct;
-      if (i === j || t[i] >= 100 || t[j] >= 100) continue;
+      if (i === j || (lv < 23 && (t[i] >= 100 || t[j] >= 100)) || (lv === 25 && (t[i] < 100 || t[j] < 100))) continue;
       const hid = t.map((x, k) => k === i || k === j ? null : x);
       if (solvable(n, v, row ? hid : rt, row ? ct : hid)) return { lv, n, v, s, m: Array(n * n).fill(0), h: 3, q: row ? [i, j] : [n + i, n + j] };
     }
@@ -13595,7 +13615,7 @@ function board() {
   const g = game, n = g.n; run++;
   body.innerHTML = '';
   const hearts = $('div', 'cs-hearts'), grid = $('div', 'cs-grid'), sw = $('div', 'cs-sw' + (pen ? ' pen' : ''), '<b></b><span>' + ERA + 'Silgi</span><span>' + PEN + 'Kalem</span>');
-  const hard = g.lv >= 23; ov.classList.toggle('hard', hard);
+  const hard = g.lv >= 21; ov.classList.toggle('hard', hard);
   const size = Math.min(body.clientWidth - 20, body.clientHeight - (hard ? 190 : 140), 520), cell = size / (n + 1);
   grid.style.cssText = 'grid-template-columns:repeat(' + (n + 1) + ',1fr);width:' + size + 'px;font-size:' + Math.max(12, cell * 0.4) + 'px';
   const rows = [], cols = [], cells = [];
@@ -13815,8 +13835,6 @@ function close() {
 }
 function sync() { document.querySelectorAll('.cs-kill').forEach((b) => { b.hidden = !(admin() && peerIn); }); }
 
-const am = appendMessage;
-appendMessage = function (...a) { const r = am.apply(this, a); if (ov && !a[2] && a[5] !== false) ov.querySelector('.cs-bar button').classList.add('alert'); return r; };
 window.__csCard = (c) => {
   if (!admin()) dead = false;
   const row = $('div', 'cs-row'), play = $('button', 'cs-play', PAD), kill = $('button', 'cs-kill', X);
