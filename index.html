@@ -10475,7 +10475,7 @@ if (!V || typeof V.setTopColor !== 'function') return;
 const meta = document.getElementById('meta-theme');
 const base = (meta && meta.getAttribute('content')) || '#000000';
 const op = parseFloat(getComputedStyle(glow).opacity) || 0;
-const covered = document.documentElement.classList.contains('pin-locked') || ['viewer', 'privacy-cover', 'dm-pf', 'dm-pv'].some((id) => { const el = document.getElementById(id); return !!el && el.classList.contains('show'); });
+const covered = document.documentElement.classList.contains('pin-locked') || ['cs-game', 'viewer', 'privacy-cover', 'dm-pf', 'dm-pv'].some((id) => { const el = document.getElementById(id); return !!el && el.classList.contains('show'); });
 const want = !covered && isMobileLayout() && view === 'chat' ? 1 : 0;
 const step = (topAt ? Math.min(now - topAt, 50) : 16) / 200;
 topVis = op === 0 ? want : (want > topVis ? Math.min(want, topVis + step) : Math.max(want, topVis - step));
@@ -13456,8 +13456,19 @@ place();
 .cs-banner{position:absolute;top:8px;padding:10px 22px;border-radius:99px;background:#fff;color:#111;font-weight:700}
 .cs-stats{position:absolute;inset:50px 0 0;overflow:auto;padding:20px 24px;background:var(--c-1a,#1a1a1a);z-index:2}
 .mob .cs-stats{top:calc(50px + var(--vn-top,0px))}
-.cs-stats p,.cs-stats li{display:flex;gap:10px;align-items:center;margin:0 0 12px}.cs-stats b{margin-left:auto}
-.cs-stats ul{list-style:none;padding:0}.cs-stats i{width:14px;height:14px;border-radius:50%}
+#cs-game .cs-bar .cs-new{margin-left:auto}
+.cs-stats h4{margin:22px 0 10px;font-size:14px}
+.cs-boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+.cs-boxes div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;border-radius:14px;background:rgba(128,128,128,.15);text-align:center}
+.cs-boxes b{font-size:22px}.cs-boxes span{font-size:11px;opacity:.65}
+.cs-tier{display:grid;grid-template-columns:64px 1fr;gap:2px 10px;align-items:center;margin-bottom:10px;font-size:13px}
+.cs-tier u{height:8px;border-radius:9px;background:rgba(128,128,128,.2);overflow:hidden}.cs-tier u i{display:block;height:100%}
+.cs-tier small{grid-column:2;font-size:11px;opacity:.6}
+.cs-map{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:340px}
+.cs-map i{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;border-radius:10px;font-style:normal;font-size:11px;color:#111;font-weight:700}
+.cs-map i small{font-size:15px}.cs-map i.none{opacity:.22}
+.cs-stats ul{list-style:none;padding:0;margin:0}.cs-stats li{display:flex;gap:10px;align-items:center;margin-bottom:10px;font-size:13px}
+.cs-stats li i{width:12px;height:12px;border-radius:50%}.cs-stats li b{margin-left:auto}.cs-stats b.w{color:#2ecc71}.cs-stats b.l{color:#ff5563}
 </style>
 <script>
 (function () {
@@ -13573,7 +13584,10 @@ function board() {
 }
 function end(g, won, cells) {
   const s = stats(), me = run;
-  if (won) { s.w++; s.max = Math.max(s.max, g.lv); s.by[g.lv] = (s.by[g.lv] || 0) + 1; } else s.l++;
+  if (won) { s.w++; s.max = Math.max(s.max, g.lv); s.by[g.lv] = (s.by[g.lv] || 0) + 1; } else { s.l++; s.lost = s.lost || {}; s.lost[g.lv] = (s.lost[g.lv] || 0) + 1; }
+  s.cur = won ? (s.cur || 0) + 1 : 0; s.best = Math.max(s.best || 0, s.cur);
+  if (won && g.h === 3) s.clean = (s.clean || 0) + 1;
+  s.last = [[g.lv, won ? 1 : 0]].concat(s.last || []).slice(0, 8);
   put('csStats', s); put('csGame', null); game = null;
   if (won) {
     cells.forEach((b, c) => { b.classList.add(g.s[c] ? 'keep' : 'del'); if (g.s[c]) { b.style.animationDelay = (c % g.n + (c / g.n | 0)) * 90 + 'ms'; b.classList.add('win'); } });
@@ -13584,10 +13598,16 @@ function end(g, won, cells) {
 }
 function medals() {
   if (ov.querySelector('.cs-stats')) return ov.querySelector('.cs-stats').remove();
-  const s = stats(), p = $('div', 'cs-stats');
-  const list = Object.keys(s.by).sort((a, b) => b - a).map((l) => '<li><i style="background:' + color(l - 1) + '"></i>Zorluk %' + l * 4 + '<b>' + s.by[l] + ' kez</b></li>').join('');
-  p.innerHTML = '<p>Kazanılan <b>' + s.w + '</b></p><p>Kaybedilen <b>' + s.l + '</b></p><p>En yüksek zorluk <b>' + (s.max ? '%' + s.max * 4 : 'yok') + '</b></p><ul>' + list + '</ul>';
-  p.onclick = () => p.remove();
+  const s = stats(), p = $('div', 'cs-stats'), lost = s.lost || {}, total = s.w + s.l;
+  const box = (v, t) => '<div><b>' + v + '</b><span>' + t + '</span></div>';
+  const tiers = [['Kolay', 1, 7], ['Orta', 8, 14], ['Zor', 15, 20], ['Çok zor', 21, 25]].map(([name, a, b]) => {
+    let w = 0, l = 0; for (let i = a; i <= b; i++) { w += s.by[i] || 0; l += lost[i] || 0; }
+    return '<div class="cs-tier"><span>' + name + '</span><u><i style="width:' + (w + l ? w / (w + l) * 100 : 0) + '%;background:' + color((a + b) / 2 - 1) + '"></i></u><small>' + w + ' galibiyet, ' + l + ' kayıp</small></div>';
+  }).join('');
+  let map = ''; for (let i = 1; i <= 25; i++) map += '<i class="' + (s.by[i] ? '' : 'none') + '" style="background:' + color(i - 1) + '">%' + i * 4 + '<small>' + (s.by[i] || 0) + '</small></i>';
+  const last = (s.last || []).map((r) => '<li><i style="background:' + color(r[0] - 1) + '"></i>Zorluk %' + r[0] * 4 + '<b class="' + (r[1] ? 'w' : 'l') + '">' + (r[1] ? 'Kazanıldı' : 'Kaybedildi') + '</b></li>').join('');
+  p.innerHTML = '<div class="cs-boxes">' + box(s.w, 'Kazanılan') + box(s.l, 'Kaybedilen') + box(total ? '%' + Math.round(s.w / total * 100) : '-', 'Başarı oranı') + box(s.max ? '%' + s.max * 4 : '-', 'En zor galibiyet') + box(s.cur || 0, 'Güncel seri') + box(s.best || 0, 'En iyi seri') + box(s.clean || 0, 'Hatasız galibiyet') + '</div>' +
+    '<h4>Zorluk gruplarına göre</h4>' + tiers + '<h4>Seviye haritası (kazanma sayısı)</h4><div class="cs-map">' + map + '</div>' + (last ? '<h4>Son oyunlar</h4><ul>' + last + '</ul>' : '');
   ov.appendChild(p);
 }
 function open() {
@@ -13596,6 +13616,9 @@ function open() {
   const mob = isMobileLayout();
   ov = $('div', 'show' + (mob ? ' mob' : '')); ov.id = 'cs-game';
   const bar = $('div', 'cs-bar', '<button aria-label="Kapat">' + X + '</button><button aria-label="Başarılar">' + MEDAL + '</button><strong>Cross Sums</strong>');
+  const again = $('button', 'cs-new', svg('<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>'));
+  again.setAttribute('aria-label', 'Yeni oyun'); bar.appendChild(again);
+  again.onclick = () => { const p = ov.querySelector('.cs-stats'); if (p) p.remove(); body.classList.remove('fade'); picker(); };
   bar.children[0].onclick = close; bar.children[1].onclick = medals;
   body = $('div', 'cs-body'); ov.append(bar, body);
   ['click', 'pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend'].forEach((t) => ov.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
