@@ -2446,7 +2446,7 @@ else { root.classList.add('pin-locked'); }
     <div id="stor-list"></div>
     <button id="stor-close" type="button">Kapat</button>
     <div id="stor-via"></div>
-    <button type="button" id="stor-cs-reset">Eğitim Durumunu Sıfırla</button>
+    <button type="button" id="stor-cs-reset">Cross Sums Durumunu Sıfırla</button>
   </div>
 </div>
 
@@ -3287,9 +3287,9 @@ d.appendChild(a); d.appendChild(b); list.appendChild(d);
 });
 }
 const csReset = document.getElementById('stor-cs-reset');
-csReset.addEventListener('click', () => { lsRemove('csLearned'); csReset.textContent = 'Eğitim sıfırlandı'; });
+csReset.addEventListener('click', () => { if (window.__csReset) window.__csReset(); csReset.textContent = 'Cross Sums sıfırlandı'; });
 const close = () => modal.classList.remove('show');
-const open = () => { csReset.textContent = 'Eğitim Durumunu Sıfırla'; fill(); modal.classList.add('show'); };
+const open = () => { csReset.textContent = 'Cross Sums Durumunu Sıfırla'; fill(); modal.classList.add('show'); };
 document.getElementById('stor-close').addEventListener('click', close);
 modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
 let timer = null, fired = false, sx = 0, sy = 0;
@@ -13461,6 +13461,15 @@ place();
 .cs-stats{position:absolute;inset:50px 0 0;overflow:auto;padding:20px 24px;background:var(--c-1a,#1a1a1a);z-index:2}
 .mob .cs-stats{top:calc(50px + var(--vn-top,0px))}
 #cs-game .cs-bar .cs-new{margin-left:auto}
+#cs-game .cs-peer{display:block;margin:0 auto 16px}
+#cs-game.hard .cs-body{background:linear-gradient(160deg,transparent 20%,rgba(220,30,20,.28),transparent 55%,rgba(255,80,0,.22),transparent 85%);background-size:300% 300%;animation:cs-heat 7s ease-in-out infinite alternate}
+@keyframes cs-heat{from{background-position:0 0}to{background-position:100% 100%}}
+.cs-hard{font-weight:900;font-size:22px;letter-spacing:1px;color:#ff5a2a;text-shadow:0 0 6px #ff2d00,0 -3px 12px #ff8a00;animation:cs-burn .9s ease-in-out infinite alternate}
+@keyframes cs-burn{to{text-shadow:0 0 10px #ff3d00,0 -7px 18px #ffc400}}
+.cs-fire{position:absolute;left:0;right:0;bottom:0;height:70px;pointer-events:none;overflow:hidden;background:linear-gradient(to top,rgba(255,70,0,.4),transparent)}
+.cs-fire i{position:absolute;bottom:-18px;width:16px;height:30px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:radial-gradient(#ffd23f,#ff5a00 55%,transparent 72%);animation:cs-flame 1.6s ease-out infinite}
+@keyframes cs-flame{0%{transform:translateY(0) scale(1);opacity:.8}100%{transform:translateY(-55px) scale(.3);opacity:0}}
+@media (prefers-reduced-motion:reduce){#cs-game.hard .cs-body,.cs-hard,.cs-fire i{animation:none}}
 #cs-game .cs-bar button:disabled{opacity:.35!important;animation:none;cursor:default}
 #cs-game .cs-bar button.zoom{opacity:1!important;color:var(--c-fff)}
 .cs-help{display:flex;flex-direction:column;align-items:center;padding:16px}
@@ -13511,6 +13520,7 @@ function solvable(n, v, rt, ct) {
     moved = false;
     for (let l = 0; l < 2 * n; l++) {
       const row = l < n, i = l % n, id = [], t = row ? rt[i] : ct[i];
+      if (t === null) continue;
       let K = 0, D = 0, all = (1 << n) - 1, any = 0;
       for (let j = 0; j < n; j++) { const c = row ? i * n + j : j * n + i; id.push(c); if (st[c] === 1) K |= 1 << j; if (st[c] === 2) D |= 1 << j; }
       for (let m = 0; m < 1 << n; m++) {
@@ -13535,7 +13545,18 @@ function make(lv) {
       if (s[c]) { rt[c / n | 0] += v[c]; ct[c % n] += v[c]; }
     }
     const fair = rt.every((_, i) => { let r = 0, q = 0; for (let j = 0; j < n; j++) { r += s[i * n + j]; q += s[j * n + i]; } return r > 0 && r < n && q > 0 && q < n; });
-    if (fair && (lv > 20 || Math.max(...rt, ...ct) < 100) && solvable(n, v, rt, ct)) return { lv, n, v, s, m: Array(n * n).fill(0), h: 3 };
+    if (!fair || (lv <= 20 && Math.max(...rt, ...ct) >= 100)) continue;
+    if (lv < 23) { if (solvable(n, v, rt, ct)) return { lv, n, v, s, m: Array(n * n).fill(0), h: 3 }; continue; }
+    /* zor bölüm: 1-2 üç basamaklı hedef + 2 gizli (?) hedef, yine tahminsiz çözülür */
+    const all = rt.concat(ct), big = all.filter((t) => t >= 100).length;
+    if (big < 1 || big > 2 || !solvable(n, v, rt, ct)) continue;
+    for (let a = 0; a < 20; a++) {
+      /* ikisi de satır ya da ikisi de sütun: kesişirlerse o kare çözülemez */
+      const i = rnd(0, n - 1), j = rnd(0, n - 1), row = Math.random() < 0.5, t = row ? rt : ct;
+      if (i === j || t[i] >= 100 || t[j] >= 100) continue;
+      const hid = t.map((x, k) => k === i || k === j ? null : x);
+      if (solvable(n, v, row ? hid : rt, row ? ct : hid)) return { lv, n, v, s, m: Array(n * n).fill(0), h: 3, q: row ? [i, j] : [n + i, n + j] };
+    }
   }
 }
 
@@ -13544,7 +13565,7 @@ const color = (i) => 'hsl(' + Math.round(125 - i * 125 / 24) + ',75%,47%)';
 const stats = () => get('csStats', { w: 0, l: 0, max: 0, by: {} });
 function picker() {
   game = null; put('csGame2', null); const me = ++run;
-  body.innerHTML = '';
+  ov.classList.remove('hard'); body.innerHTML = '';
   const tray = $('div', 'cs-tray'), msg = $('div', 'cs-msg', 'Zorluğunu seç'), go = $('button', 'cs-go', 'Karıştır');
   for (let i = 0; i < 25; i++) { const d = $('i'); d.style.background = color(i); tray.appendChild(d); }
   body.append(tray, msg, go);
@@ -13568,7 +13589,8 @@ function board() {
   const g = game, n = g.n; run++;
   body.innerHTML = '';
   const hearts = $('div', 'cs-hearts'), grid = $('div', 'cs-grid'), sw = $('div', 'cs-sw' + (pen ? ' pen' : ''), '<b></b><span>' + ERA + 'Silgi</span><span>' + PEN + 'Kalem</span>');
-  const size = Math.min(body.clientWidth - 20, body.clientHeight - 140, 520), cell = size / (n + 1);
+  const hard = g.lv >= 23; ov.classList.toggle('hard', hard);
+  const size = Math.min(body.clientWidth - 20, body.clientHeight - (hard ? 190 : 140), 520), cell = size / (n + 1);
   grid.style.cssText = 'grid-template-columns:repeat(' + (n + 1) + ',1fr);width:' + size + 'px;font-size:' + Math.max(12, cell * 0.4) + 'px';
   const rows = [], cols = [], cells = [];
   grid.appendChild($('span'));
@@ -13587,7 +13609,7 @@ function board() {
       for (let j = 0; j < n; j++) { const c = at(j); if (g.s[c]) { t += g.v[c]; if (g.m[c] !== 1) done = false; } }
 
       let sum = 0, any = false; for (let j = 0; j < n; j++) if (g.m[at(j)] === 1) { sum += g.v[at(j)]; any = true; }
-      el.innerHTML = t + (any ? '<small>' + sum + '</small>' : ''); el.classList.toggle('ok', done);
+      el.innerHTML = ((g.q || []).includes(el === rows[i] ? i : n + i) ? '?' : t) + (any ? '<small>' + sum + '</small>' : ''); el.classList.toggle('ok', done);
     });
   };
   const tap = (c) => {
@@ -13601,6 +13623,12 @@ function board() {
   };
   sw.onclick = () => { pen = !pen; sw.classList.toggle('pen', pen); };
   body.append(hearts, grid, sw); paint();
+  if (hard) {
+    body.prepend($('div', 'cs-hard', 'ZOR BÖLÜM!'));
+    const fire = $('div', 'cs-fire');
+    for (let i = 0; i < 18; i++) { const e = $('i'); e.style.cssText = 'left:' + (i * 5.6 + Math.random() * 3) + '%;animation-delay:-' + Math.random() * 2 + 's;animation-duration:' + (1.3 + Math.random()) + 's'; fire.appendChild(e); }
+    body.appendChild(fire);
+  }
 }
 function end(g, won, cells) {
   const s = stats(), me = run;
@@ -13608,7 +13636,7 @@ function end(g, won, cells) {
   s.cur = won ? (s.cur || 0) + 1 : 0; s.best = Math.max(s.best || 0, s.cur);
   if (won && g.h === 3) s.clean = (s.clean || 0) + 1;
   s.last = [[g.lv, won ? 1 : 0]].concat(s.last || []).slice(0, 8);
-  put('csStats', s); put('csGame2', null); game = null;
+  put('csStats', s); put('csGame2', null); game = null; sendStats();
   if (won && g.lv === 3) put('csFirst', 0);
   if (won) {
     cells.forEach((b, c) => { b.classList.add(g.s[c] ? 'keep' : 'del'); if (g.s[c]) { b.style.animationDelay = (c % g.n + (c / g.n | 0)) * 90 + 'ms'; b.classList.add('win'); } });
@@ -13617,10 +13645,26 @@ function end(g, won, cells) {
   body.appendChild($('div', 'cs-banner', won ? 'Tebrikler!' : 'Canlar bitti'));
   setTimeout(() => { if (me !== run) return; body.classList.add('fade'); setTimeout(() => { if (me !== run) return; body.classList.remove('fade'); picker(); }, 500); }, won ? 3000 : 1800);
 }
-function medals() {
+const noStats = () => ({ w: 0, l: 0, max: 0, by: {} });
+/* skorlar yalnızca 6687'ye gider; bağlı değilse bağlanınca gönderilir */
+const sendStats = () => { if (get('csRole', '') === 'p') tx({ s: 'cs-stats', st: stats() }); };
+/* cihazın rolü saklanır: ekran PIN kilidindeyken de skor gönderilir ve alınır */
+const markRole = () => {
+  const r = admin() ? 'a' : thirdCanSend() ? 'p' : '';
+  if (r) { put('csRole', r); sendStats(); }
+};
+window.addEventListener('pin-level', markRole);
+markRole();
+window.__csReset = () => {
+  close();
+  ['csLearned', 'csFirst', 'csGame2'].forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+  put('csStats', noStats()); sendStats();
+};
+function medals(view) {
   const old = ov.querySelector('.cs-stats');
-  if (old) { old.remove(); if (!old.classList.contains('cs-help')) return; }
-  const s = stats(), p = $('div', 'cs-stats'), lost = s.lost || {}, total = s.w + s.l;
+  if (old) { old.remove(); if (view === undefined && !old.classList.contains('cs-help')) return; }
+  const peer = !!view && admin(), got = peer ? get('csPeerStats', null) : null;
+  const s = peer ? got || noStats() : stats(), p = $('div', 'cs-stats cs-scores'), lost = s.lost || {}, total = s.w + s.l;
   const box = (v, t) => '<div><b>' + v + '</b><span>' + t + '</span></div>';
   const tiers = [['Kolay', 1, 7], ['Orta', 8, 14], ['Zor', 15, 20], ['Çok zor', 21, 25]].map(([name, a, b]) => {
     let w = 0, l = 0; for (let i = a; i <= b; i++) { w += s.by[i] || 0; l += lost[i] || 0; }
@@ -13630,6 +13674,12 @@ function medals() {
   const last = (s.last || []).map((r) => '<li><i style="background:' + color(r[0] - 1) + '"></i>Zorluk %' + r[0] * 4 + '<b class="' + (r[1] ? 'w' : 'l') + '">' + (r[1] ? 'Kazanıldı' : 'Kaybedildi') + '</b></li>').join('');
   p.innerHTML = '<div class="cs-boxes">' + box(s.w, 'Kazanılan') + box(s.l, 'Kaybedilen') + box(total ? '%' + Math.round(s.w / total * 100) : '-', 'Başarı oranı') + box(s.max ? '%' + s.max * 4 : '-', 'En zor galibiyet') + box(s.cur || 0, 'Güncel seri') + box(s.best || 0, 'En iyi seri') + box(s.clean || 0, 'Hatasız galibiyet') + '</div>' +
     '<h4>Zorluk gruplarına göre</h4>' + tiers + '<h4>Seviye haritası (kazanma sayısı)</h4><div class="cs-map">' + map + '</div>' + (last ? '<h4>Son oyunlar</h4><ul>' + last + '</ul>' : '');
+  p.dataset.peer = peer ? '1' : '';
+  if (admin()) {
+    if (peer && !got) p.prepend($('div', 'cs-msg', 'Karşı tarafın skorları henüz gelmedi'));
+    const b = $('button', 'cs-go cs-peer', peer ? 'Kendininkini gör' : 'Karşı tarafınkini gör');
+    b.onclick = () => { if (!peer) tx({ s: 'cs-req' }); medals(!peer); }; p.prepend(b);
+  }
   ov.appendChild(p);
 }
 function help(forced) {
@@ -13737,7 +13787,7 @@ function open() {
   again.onclick = () => { const p = ov.querySelector('.cs-stats'); if (p) p.remove(); body.classList.remove('fade'); picker(); };
   const q = $('button', 'cs-q', svg('<path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .600-1.500 1.200-1.500 2.400M12 18h.01"/>'));
   q.setAttribute('aria-label', 'Nasıl oynanır'); q.onclick = () => help(); bar.appendChild(q);
-  bar.children[0].onclick = close; bar.children[1].onclick = medals;
+  bar.children[0].onclick = close; bar.children[1].onclick = () => medals();
   body = $('div', 'cs-body'); ov.append(bar, body);
   ['click', 'pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend'].forEach((t) => ov.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
   document.body.appendChild(ov); fit();
@@ -13772,12 +13822,21 @@ window.__csCard = (c) => {
 };
 const rx = window.__motorRx, hello = window.__motorHello;
 window.__motorRx = (d) => {
+  if (d.s === 'cs-stats') {
+    if (get('csRole', '') !== 'p' && d.st && d.st.by) {
+      put('csPeerStats', d.st);
+      const p = ov && ov.querySelector('.cs-scores[data-peer="1"]');
+      if (p) { const y = p.scrollTop; medals(true); ov.querySelector('.cs-scores').scrollTop = y; }
+    }
+    return;
+  }
+  if (d.s === 'cs-req') { sendStats(); return; }
   if (d.s === 'cs-in') { peerIn = !!d.v; sync(); return; }
   if (d.s === 'cs-kill') { if (!admin()) { close(); dead = true; document.querySelectorAll('.cs-row').forEach((r) => r.remove()); } return; }
   if (d.s === 'ai-ask' && !admin()) close();
   if (rx) rx(d);
 };
-window.__motorHello = () => { if (hello) hello(); if (ov) tx({ s: 'cs-in', v: 1 }); };
+window.__motorHello = () => { if (hello) hello(); sendStats(); if (ov) tx({ s: 'cs-in', v: 1 }); };
 setInterval(() => {
   if (peerIn && !isConnected()) { peerIn = false; sync(); }
   if (ov && sessionStorage.getItem('pinOk') !== '1') close();
