@@ -13418,13 +13418,14 @@ place();
 .cs-row{display:flex;gap:10px;justify-content:center}
 .cs-row button{width:44px;height:44px;border-radius:50%;border:1px solid #3b9dff;background:rgba(59,157,255,.18);color:inherit;display:grid;place-items:center;padding:10px;cursor:pointer}
 .cs-row button[hidden]{display:none}.cs-row .cs-kill{border-color:#ff5563;background:rgba(255,85,99,.18)}
-#cs-game{position:absolute;inset:0;z-index:9000;display:flex;flex-direction:column;background:var(--c-1a,#1a1a1a);color:var(--c-fff,#fff);font-family:'Lexend',sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#cs-game{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:var(--c-1a,#1a1a1a);color:var(--c-fff,#fff);font-family:'Lexend',sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 #cs-game.mob{position:fixed;z-index:90000;padding:var(--vn-top,0px) 0 env(safe-area-inset-bottom,0px)}
 #cs-game button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #cs-game svg{width:22px;height:22px;flex:none}
 .cs-bar{position:relative;display:flex;gap:6px;padding:6px 8px;min-height:50px;border-bottom:1px solid rgba(128,128,128,.25)}
 .cs-bar strong{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none}
 .cs-bar button{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:12px;background:rgba(128,128,128,.18);padding:0}
+#cs-game .cs-bar button.alert{color:var(--warn,#ffd60a);box-shadow:0 0 0 2px currentColor inset;animation:notes-blink 1s ease-in-out infinite}
 .cs-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;transition:opacity .5s}
 .cs-body.fade{opacity:0}
 .cs-tray{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(80%,300px);padding:12px;border-radius:20px;background:rgba(128,128,128,.14)}
@@ -13553,9 +13554,9 @@ function board() {
     for (let i = 0; i < n; i++) [[rows[i], (j) => i * n + j], [cols[i], (j) => j * n + i]].forEach(([el, at]) => {
       let t = 0, done = true;
       for (let j = 0; j < n; j++) { const c = at(j); if (g.s[c]) { t += g.v[c]; if (g.m[c] !== 1) done = false; } }
-      let wrongLeft = false; for (let j = 0; j < n; j++) if (!g.s[at(j)] && g.m[at(j)] !== 2) wrongLeft = true;
+
       let sum = 0, any = false; for (let j = 0; j < n; j++) if (g.m[at(j)] === 1) { sum += g.v[at(j)]; any = true; }
-      el.innerHTML = t + (any ? '<small>' + sum + '</small>' : ''); el.classList.toggle('ok', done || !wrongLeft);
+      el.innerHTML = t + (any ? '<small>' + sum + '</small>' : ''); el.classList.toggle('ok', done);
     });
   };
   const tap = (c) => {
@@ -13598,11 +13599,16 @@ function open() {
   bar.children[0].onclick = close; bar.children[1].onclick = medals;
   body = $('div', 'cs-body'); ov.append(bar, body);
   ['click', 'pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend'].forEach((t) => ov.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
-  (mob ? document.body : document.getElementById('chat-wrap')).appendChild(ov);
+  document.body.appendChild(ov); fit();
   const saved = get('csGame', null);
   const big = saved && saved.lv <= 20 && saved.v && saved.v.some((x, c) => { let r = 0, k = 0; for (let j = 0; j < saved.n; j++) { const a = (c / saved.n | 0) * saved.n + j, b = j * saved.n + c % saved.n; if (saved.s[a]) r += saved.v[a]; if (saved.s[b]) k += saved.v[b]; } return r > 99 || k > 99; });
   if (saved && saved.v && saved.h > 0 && !big) { game = saved; board(); } else picker();
   tx({ s: 'cs-in', v: 1 });
+}
+function fit() {
+  const mob = isMobileLayout();
+  ov.classList.toggle('mob', mob);
+  ov.style.left = mob ? '0px' : document.getElementById('pane-chat').getBoundingClientRect().left + 'px';
 }
 function close() {
   if (!ov) return;
@@ -13611,6 +13617,8 @@ function close() {
 }
 function sync() { document.querySelectorAll('.cs-kill').forEach((b) => { b.hidden = !(admin() && peerIn); }); }
 
+const am = appendMessage;
+appendMessage = function (...a) { const r = am.apply(this, a); if (ov && !a[2] && a[5] !== false) ov.querySelector('.cs-bar button').classList.add('alert'); return r; };
 window.__csCard = (c) => {
   if (!admin()) dead = false;
   const row = $('div', 'cs-row'), play = $('button', 'cs-play', PAD), kill = $('button', 'cs-kill', X);
@@ -13632,7 +13640,7 @@ setInterval(() => {
   if (peerIn && !isConnected()) { peerIn = false; sync(); }
   if (ov && sessionStorage.getItem('pinOk') !== '1') close();
 }, 1000);
-window.addEventListener('resize', () => { if (ov && game) board(); });
+window.addEventListener('resize', () => { if (!ov) return; fit(); if (game) board(); });
 })();
 </script>
 </body>
