@@ -13788,10 +13788,10 @@ function open() {
   const mob = isMobileLayout();
   ov = $('div', 'show' + (mob ? ' mob' : '')); ov.id = 'cs-game';
   const bar = $('div', 'cs-bar', '<button aria-label="Kapat">' + X + '</button><button aria-label="Başarılar">' + MEDAL + '</button><strong>Cross Sums</strong>');
-  const again = $('button', 'cs-new', svg('<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>'));
+  const again = $('button', 'cs-new', svg('<path d="M20 12a8 8 0 1 1-8-8c2.3 0 4.4.9 6 2.4L20 8.5M20 4v4.5h-4.5"/>'));
   again.setAttribute('aria-label', 'Yeni oyun'); bar.appendChild(again);
   again.onclick = () => { const p = ov.querySelector('.cs-stats'); if (p) p.remove(); body.classList.remove('fade'); picker(); };
-  const q = $('button', 'cs-q', svg('<path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .600-1.500 1.200-1.500 2.400M12 18h.01"/>'));
+  const q = $('button', 'cs-q', svg('<path d="M7.5 8a4.5 4.5 0 1 1 6.75 3.9c-1.5.9-2.25 1.8-2.25 3.6M12 20.5h.01"/>'));
   q.setAttribute('aria-label', 'Nasıl oynanır'); q.onclick = () => help(); bar.appendChild(q);
   bar.children[0].onclick = close; bar.children[1].onclick = () => medals();
   body = $('div', 'cs-body'); ov.append(bar, body);
@@ -13838,7 +13838,10 @@ window.__motorRx = (d) => {
   }
   if (d.s === 'cs-req') { sendStats(); return; }
   if (d.s === 'cs-in') { peerIn = !!d.v; sync(); return; }
-  if (d.s === 'cs-kill') { if (!admin()) { close(); dead = true; document.querySelectorAll('.cs-row').forEach((r) => r.remove()); } return; }
+  if (d.s === 'cs-kill') {
+    /* ilk eğitim sürerken çarpı işlemez; karşıya hâlâ oyunda olduğu bildirilir */
+    if (ov && ov.querySelector('.cs-help') && !get('csLearned', 0)) { tx({ s: 'cs-in', v: 1 }); return; }
+    if (!admin()) { close(); dead = true; document.querySelectorAll('.cs-row').forEach((r) => r.remove()); } return; }
   if (d.s === 'ai-ask' && !admin()) close();
   if (rx) rx(d);
 };
