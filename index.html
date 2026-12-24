@@ -8248,13 +8248,13 @@ l.dataset.k = k; l.textContent = '';
 if (own) { const b = document.createElement('b'); b.textContent = 'Sen: '; l.appendChild(b); }
 l.appendChild(document.createTextNode(v));
 }
-const seenMsg = new WeakSet(), tracked = {};
+const actSeen = new WeakSet(), tracked = {};
 function track(id) {
 const c = (id === ctxId) ? chatArea : holders[id];
 if (!c) { tracked[id] = 1; return false; }
 const ms = c.querySelectorAll('.msg:not(.live-msg):not(.typing-msg)');
 let fresh = false;
-for (let i = 0; i < ms.length; i++) { if (!seenMsg.has(ms[i])) { seenMsg.add(ms[i]); if (i === ms.length - 1) fresh = true; } }
+for (let i = 0; i < ms.length; i++) { if (!actSeen.has(ms[i])) { actSeen.add(ms[i]); if (i === ms.length - 1) fresh = true; } }
 if (!tracked[id]) { tracked[id] = 1; return false; }
 if (fresh) { act[id] = Date.now(); return true; }
 return false;
