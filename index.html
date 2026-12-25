@@ -13905,6 +13905,7 @@ window.addEventListener('resize', () => { if (!ov) return; fit(); if (game) boar
 #xw-gifts i:before{content:"🎀";position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-style:normal;font-size:22px}
 #xw-x{position:absolute;left:14px;top:calc(env(safe-area-inset-top,0px) + 26px);z-index:6;width:42px;height:42px;border-radius:50%;border:1px solid #fff6;background:#0007;color:#fff;font-size:20px}
 #xw-win{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:#000b;color:#ffe27a;font-size:44px;font-weight:700;text-align:center;text-shadow:0 0 24px #ffb300;animation:xwPop .6s cubic-bezier(.2,1.5,.4,1)}
+#xw-win small{display:block;margin-top:14px;font-size:20px;color:#fff;font-variant-numeric:tabular-nums}
 @keyframes xwPop{from{opacity:0;transform:scale(1.4)}}
 </style>
 <script>
@@ -13926,11 +13927,6 @@ function tick(){
  document.getElementById('stor-xw-reset').style.display=thirdCanSend()?'none':'';
  const p=n=>String(Math.floor(n)).padStart(2,'0');
  cd.textContent=l?p(l/36e5)+':'+p(l/6e4%60)+':'+p(l/1e3%60):'';
- if(st.prize&&st.at&&st.done&&notifCanSend()&&lsGet('xwTold')!==String(st.id)){
-  lsSet('xwTold',String(st.id));const id='xw'+st.id;
-  notifList.push({id:id,t:'Çarktan '+leapFmt(st.prize)+' Leap çıktı.',b:'',at:Date.now(),own:false,pending:false});
-  trimNotifs();renderNotifs();bpMarkUnread(0,{id:id});
- }
 }
 for(let k=0;k<12;k++){const d=document.createElement('i');d.className='xw-l';const a=k*Math.PI/6;d.style.cssText='left:'+(33.5+33*Math.sin(a))+'px;top:'+(33.5-33*Math.cos(a))+'px;--c:'+COL[k%3]+';animation-delay:'+k%3*.4+'s';btn.appendChild(d);}
 for(let k=0;k<7;k++){const b=document.createElement('b');b.textContent='❄';b.style.cssText='left:'+(k*13-6)+'px;top:'+(k%3*12-8)+'px;animation-delay:'+k*.43+'s';btn.appendChild(b);}
@@ -13964,6 +13960,11 @@ function open(){
   requestAnimationFrame(snow);})();
  const burst=(px,py)=>{for(let k=0;k<70;k++){const a=Math.random()*7,v=2+Math.random()*6;bits.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,t:90+Math.random()*50,c:COL[k%4]});}};
  x.onclick=()=>o.remove();
+ if(left()&&st.prize){
+  const w=document.createElement('div');w.id='xw-win';w.innerHTML='<div>🎉 '+leapFmt(st.prize)+' Leap 🎉<small>Sonraki çark</small><small></small></div>';o.appendChild(w);
+  const c=w.querySelectorAll('small')[1],two=n=>String(Math.floor(n)).padStart(2,'0');
+  (function up(){if(!o.isConnected)return;const l=left();if(!l){o.remove();return;}c.textContent=two(l/36e5)+':'+two(l/6e4%60)+':'+two(l/1e3%60);setTimeout(up,500);})();
+ }
  q('#xw-wrap').addEventListener('click',()=>{
   if(busy||!thirdCanSend()||!isConnected()||left())return;busy=true;x.style.display='none';
   try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();}catch(e){}
@@ -13986,7 +13987,7 @@ function open(){
 }
 btn.addEventListener('pointerdown',e=>e.preventDefault());
 btn.addEventListener('mousedown',e=>e.preventDefault());
-btn.addEventListener('click',()=>{if(!left()&&!busy&&!(thirdCanSend()&&!isConnected()))open();});
+btn.addEventListener('click',()=>{if(!busy&&!(thirdCanSend()&&!isConnected()))open();});
 document.getElementById('stor-xw-reset').addEventListener('click',e=>{if(busy||thirdCanSend())return;st={id:0,at:0,prize:0,rev:Math.max(Date.now(),st.rev+1),done:1,mine:0};save();send();tick();e.target.textContent='Çark sıfırlandı';});
 pay();tick();setInterval(tick,1000);
 })();
