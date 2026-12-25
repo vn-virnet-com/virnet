@@ -2254,7 +2254,7 @@ else { root.classList.add('pin-locked'); }
 
     <div id="pf-bio-sec"><div class="pf-card" id="pf-bio-card"><textarea id="pf-bio" maxlength="150" rows="3" placeholder=" " autocomplete="off" autocorrect="off" spellcheck="false" name="pf-bio-t" enterkeyhint="enter" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></textarea><span id="pf-bio-ph" aria-hidden="true">Biyografi</span><span id="pf-bio-n">0/150</span></div></div>
 
-    <div id="xw-mini"><button type="button" id="xw-btn" aria-label="Yılbaşı çarkı"><i id="xw-disc"></i><span id="xw-cd"></span></button></div>
+    <div id="xw-mini"><span class="xw-mc">Merry</span><button type="button" id="xw-btn" aria-label="Yılbaşı çarkı"><i id="xw-disc"></i><span id="xw-cd"></span></button><span class="xw-mc">Christmas!</span></div>
 
     <div class="pf-sec">
       <div class="pf-st">Hesap ve Güvenlik</div>
@@ -13876,8 +13876,12 @@ window.addEventListener('resize', () => { if (!ov) return; fit(); if (game) boar
 })();
 </script>
 <style>
-#xw-mini{display:flex;justify-content:center;margin:16px 0 4px;position:relative}
+#xw-mini{display:flex;justify-content:center;align-items:center;gap:8px;margin:16px 0 4px;position:relative}
 #bp-page-prof.pf-det #xw-mini{display:none}
+.xw-mc{flex:1;font:700 19px Lexend,sans-serif;white-space:nowrap;animation:xwMc 2s ease-in-out infinite}
+.xw-mc:first-child{text-align:right}
+.xw-mc:last-child{animation-delay:-1s}
+@keyframes xwMc{0%,100%{color:#e8233f}50%{color:#25b35a}}
 #xw-btn{position:relative;width:74px;height:74px;border:0;padding:0;border-radius:50%;background:none;cursor:pointer}
 #xw-disc{position:absolute;inset:7px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle,#ffd75a 0 16%,transparent 17%),repeating-conic-gradient(#c8102e 0 30deg,#fff 0 60deg,#137a3b 0 90deg);animation:xwIdle 2s infinite cubic-bezier(.15,.6,.25,1)}
 @keyframes xwIdle{0%{transform:rotate(0)}75%,100%{transform:rotate(360deg)}}
@@ -13919,6 +13923,7 @@ window.__xw={send,recv};
 function pay(){if(st.done||!st.mine)return;st.done=1;save();leapVal+=st.prize;leapRev++;leapBy=pfDevId;leapPersist();renderLeap();sendLeap('leap');send();}
 function tick(){
  const l=left();btn.classList.toggle('wait',l>0);
+ document.getElementById('stor-xw-reset').style.display=thirdCanSend()?'none':'';
  const p=n=>String(Math.floor(n)).padStart(2,'0');
  cd.textContent=l?p(l/36e5)+':'+p(l/6e4%60)+':'+p(l/1e3%60):'';
  if(st.prize&&st.at&&st.done&&notifCanSend()&&lsGet('xwTold')!==String(st.id)){
@@ -13982,7 +13987,7 @@ function open(){
 btn.addEventListener('pointerdown',e=>e.preventDefault());
 btn.addEventListener('mousedown',e=>e.preventDefault());
 btn.addEventListener('click',()=>{if(!left()&&!busy&&!(thirdCanSend()&&!isConnected()))open();});
-document.getElementById('stor-xw-reset').addEventListener('click',e=>{if(busy)return;st={id:0,at:0,prize:0,rev:Math.max(Date.now(),st.rev+1),done:1,mine:0};save();send();tick();e.target.textContent='Çark sıfırlandı';});
+document.getElementById('stor-xw-reset').addEventListener('click',e=>{if(busy||thirdCanSend())return;st={id:0,at:0,prize:0,rev:Math.max(Date.now(),st.rev+1),done:1,mine:0};save();send();tick();e.target.textContent='Çark sıfırlandı';});
 pay();tick();setInterval(tick,1000);
 })();
 </script>
