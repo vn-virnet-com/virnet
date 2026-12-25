@@ -597,8 +597,6 @@ user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; trans
 #tool-pad #tb-leap:active { background: var(--c-22); }
 body.lv-admin #tool-pad #tb-leap { cursor: pointer; }
 body.lv-admin #input-wrapper.chat-off #tb-leap { pointer-events: auto; }
-/* mobil: mesaj kutusu doluyken leap kilitli (gönder tuşu yerine yanlışlıkla basılmasın) */
-@media (max-width: 768px) { #input-wrapper.has-text #tool-pad #tb-leap { opacity: .35; cursor: default; } }
 .tb-txt { display: inline-block; font: 700 12px/1 'Lexend', system-ui, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
 @media (min-width: 769px) { .tb-txt { font-size: 13.5px; }  #tool-pad .tb.tb-wide { padding: 0 13px; } }
 #input-wrapper.chat-off #tb-cal { pointer-events: auto; }
@@ -12087,11 +12085,14 @@ open();
 /* 6687: mesaj kutusundaki leap sayısı profili açar ve leap düzenlemeyi başlatır */
 const tbL = document.getElementById('tb-leap');
 if (tbL) {
+/* mobil: kutu doluyken ya da gönderimden hemen sonra başlayan / leap üstünde hiç başlamayan dokunuş sayılmaz */
 const leapLocked = () => isMobileLayout() && messageInput.value.length > 0;
-tbL.addEventListener('pointerdown', (e) => { if ((leapLocked() || notifCanSend()) && e.cancelable) e.preventDefault(); });
+let leapArmed = false;
+tbL.addEventListener('pointerdown', (e) => { leapArmed = !leapLocked() && Date.now() - (window.__sendAt || 0) > 600; if ((leapLocked() || notifCanSend()) && e.cancelable) e.preventDefault(); });
 tbL.addEventListener('mousedown', (e) => { if (leapLocked() || notifCanSend()) e.preventDefault(); });
 tbL.addEventListener('click', (e) => {
-if (leapLocked()) { e.preventDefault(); e.stopPropagation(); return; }
+const armed = leapArmed; leapArmed = false;
+if (isMobileLayout() && (!armed || leapLocked())) { e.preventDefault(); e.stopPropagation(); return; }
 if (!notifCanSend()) return;
 e.preventDefault(); e.stopPropagation();
 if (isMobileLayout()) goPanel(2); else dkSetPage('prof');
