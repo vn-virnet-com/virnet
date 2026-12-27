@@ -14057,36 +14057,5 @@ document.getElementById('stor-xw-reset').addEventListener('click',e=>{if(busy||t
 pay();tick();setInterval(tick,1000);
 })();
 </script>
-<script>
-/* Ölü tuş (^ sonra a = â) bazı cihazlarda bozuk iki karaktere dönüşüyor: düzelt */
-(function () {
-  var bad = /\uD7C0([\uDC00-\uDFFF])/;
-  var marks = { '^': '\u0302', '~': '\u0303', '\u00B4': '\u0301', '`': '\u0300', '\u00A8': '\u0308' };
-  var wait = null;
-  document.addEventListener('input', function (e) {
-    var el = e.target;
-    if (!el || (el.tagName !== 'TEXTAREA' && el.tagName !== 'INPUT') || typeof el.selectionStart !== 'number') return;
-    var v = el.value, m = bad.exec(v);
-    if (m) {
-      var acc = String.fromCharCode(m[1].charCodeAt(0) - 0xDC00), i = m.index;
-      var rest = v.slice(i + 2);
-      el.value = v.slice(0, i) + acc + rest;
-      el.setSelectionRange(i + 1, i + 1);
-      wait = { el: el, i: i, acc: acc };
-    }
-    if (!wait || wait.el !== el) return;
-    v = el.value;
-    var w = wait, c = v.charAt(w.i + 1);
-    if (v.charAt(w.i) !== w.acc) { wait = null; return; }
-    if (!c || el.selectionStart !== w.i + 2) return;
-    var one = marks[w.acc] ? (c + marks[w.acc]).normalize('NFC') : '';
-    if (one.length === 1) {
-      el.value = v.slice(0, w.i) + one + v.slice(w.i + 2);
-      el.setSelectionRange(w.i + 1, w.i + 1);
-    }
-    wait = null;
-  }, true);
-})();
-</script>
 </body>
 </html>
