@@ -13934,7 +13934,7 @@ window.__motorRx = (d) => {
   if (d.s === 'ai-ask' && !admin()) close();
   if (rx) rx(d);
 };
-window.__motorHello = () => { if (hello) hello(); sendStats(); if (ov) tx({ s: 'cs-in', v: 1 }); };
+window.__motorHello = () => { if (hello) hello(); sendStats(); tx({ s: 'cs-in', v: ov ? 1 : 0 }); };
 setInterval(() => {
   if (peerIn && !isConnected()) { peerIn = false; sync(); }
   if (ov && sessionStorage.getItem('pinOk') !== '1') close();
