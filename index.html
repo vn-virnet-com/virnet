@@ -4,6 +4,43 @@
 <script>try{if(window.VNApp)document.documentElement.classList.add("vnapp");}catch(e){}
 </script>
 <script>(function () {
+if (!/[?&]n=\d/.test(location.search)) return;
+try { sessionStorage.clear(); window.VNApp.setLimited(false); window.VNApp.setSecure(false); } catch (e) {}
+document.write('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>News</title>'
++ '<style>html,body{margin:0;height:100%;overflow:auto;background:#fff;color:#111;font-family:Georgia,serif}h1{margin:0;padding:14px;background:#b00;color:#fff;font-size:22px}'
++ 'div>section{padding:14px;border-bottom:1px solid #ddd}img{width:100%;max-height:220px;object-fit:cover}h2{font-size:18px;margin:8px 0}p{margin:0;line-height:1.5}</style>'
++ '<body><h1>Daily World News</h1><div id="w"></div>');
+window.stop();
+var L = [
+['U.S. strikes targets in Cuba', 'Havana cut diplomatic ties with Washington after the strikes. U.S. officials called the operation limited.'],
+['Sri Lanka sets tourism record', 'Arrivals passed the previous high set in 2018, tourism authorities said this week.'],
+['Ancient mosaic found in Greece', 'Archaeologists uncovered the mosaic at a site linked to the school of Aristotle.'],
+['Bundesbank sees stronger growth', 'Germany\'s central bank expects the economy to grow more strongly.'],
+['Canada unveils foreign policy plan', 'The new strategy aims to reduce the country\'s reliance on the United States.']
+];
+function add(t, x, img) {
+var s = document.createElement('section');
+if (img) { var i = document.createElement('img'); i.src = img; i.onerror = function () { i.remove(); }; s.appendChild(i); }
+var a = document.createElement('h2'), b = document.createElement('p'); a.textContent = t; b.textContent = x;
+s.appendChild(a); s.appendChild(b); document.getElementById('w').appendChild(s);
+}
+function mix(a) { return a.sort(function () { return Math.random() - 0.5; }); }
+function offline() { mix(L).forEach(function (n) { add(n[0], n[1]); }); }
+setTimeout(function () {
+var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+fetch('https://en.wikipedia.org/api/rest_v1/feed/featured/' + d.getUTCFullYear() + '/' + p(d.getUTCMonth() + 1) + '/' + p(d.getUTCDate()))
+.then(function (r) { return r.json(); })
+.then(function (j) {
+mix(j.news.slice()).forEach(function (n) {
+var k = n.links.filter(function (l) { return l.thumbnail; })[0];
+var text = new DOMParser().parseFromString(n.story, 'text/html').body.textContent.trim();
+add((k || n.links[0]).titles.normalized, text, k && k.thumbnail.source);
+});
+}).catch(offline);
+}, 0);
+})();
+</script>
+<script>(function () {
 try {
 var ok = false;
 try { ok = !!(window.VNApp && typeof window.VNApp.isApp === 'function' && window.VNApp.isApp() === true && /VNApp\//.test(navigator.userAgent || '')); } catch (e) {}
@@ -2011,6 +2048,21 @@ h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 32664
 h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
 return 4294967296 * (2097151 & h2) + (h1 >>> 0);
 }
+var HASH_D = 2739621591668539;
+var LOCK_MS = 30 * 60 * 1000;
+function app(n) { return window.VNApp && typeof window.VNApp[n] === 'function'; }
+function lg(k) { return Number(localStorage.getItem(k)) || 0; }
+function pinWait() { return app('pinWait') ? window.VNApp.pinWait() : Math.max(0, lg('pinUntil') - Date.now()); }
+function pinFail() {
+if (app('pinFail')) { window.VNApp.pinFail(); return; }
+var n = lg('pinBad') + 1;
+if (n >= 3) { localStorage.setItem('pinUntil', Date.now() + LOCK_MS); n = 0; }
+localStorage.setItem('pinBad', n);
+}
+function pinReset() {
+if (app('pinReset')) { window.VNApp.pinReset(); return; }
+localStorage.removeItem('pinBad'); localStorage.removeItem('pinUntil');
+}
 var root = document.documentElement;
 var lock = document.getElementById('pin-lock');
 var dotsBox = document.getElementById('pin-dots');
@@ -2067,13 +2119,16 @@ entered += k; render();
 if (entered.length === 4) {
 busy = true; lock.classList.add('busy');
 var hv = h('frc:' + entered + ':pin');
-if (hv === HASH) setTimeout(function () { unlock(false); }, 140);
+if (hv === HASH_D) { location.replace(location.pathname + '?n=' + Date.now()); return; }
+if (pinWait() > 0) { fail(); return; }
+if (hv === HASH) { pinReset(); setTimeout(function () { unlock(false); }, 140); }
 else {
+pinFail(); /* sonuç beklenmeden sayılır: uygulamayı kapatmak denemeyi silmez */
 holdSrc = src; holdLive = (hv === HASH_LIVE);
 holdTimer = setTimeout(function () {
 var live = holdLive;
 holdTimer = null; holdSrc = null; holdLive = false;
-if (live) { unlock(true); }
+if (live) { pinReset(); unlock(true); }
 else fail();
 }, HOLD_MS);
 }
@@ -2103,6 +2158,13 @@ e.preventDefault(); e.stopImmediatePropagation();
 ['keyup', 'keypress', 'input', 'paste', 'cut', 'copy'].forEach(function (t) {
 window.addEventListener(t, function (e) { if (locked) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 });
+var titleEl = document.getElementById('pin-title'), titleText = titleEl.textContent;
+function showWait() {
+var s = Math.ceil(pinWait() / 1000);
+var t = (s > 0 && !holdTimer) ? 'Kilitli: ' + Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) : titleText;
+if (titleEl.textContent !== t) titleEl.textContent = t;
+}
+setInterval(function () { if (locked) showWait(); }, 500);
 window.pinAsk = function (cb) { onOk = cb || null; setLocked(true); };
 /* PIN ekranındayken hiçbir yazı alanı odak alamaz; açık klavye varsa kapatılır */
 function noKb(el) {
@@ -2132,13 +2194,8 @@ new MutationObserver(enforce).observe(root, { childList: true, subtree: true, at
 } catch (e) {}
 setInterval(enforce, 700);
 var skip = false;
-try { skip = sessionStorage.getItem('pinOk') === '1'; } catch (e) {}
-try {
-if (!(localStorage.getItem('myId') && localStorage.getItem('friendId'))) {
-skip = true;
-sessionStorage.removeItem('pinOk'); sessionStorage.removeItem('pinLive');
-}
-} catch (e) {}
+try { sessionStorage.removeItem('pinOk'); sessionStorage.removeItem('pinLive'); } catch (e) {}
+try { if (!(localStorage.getItem('myId') && localStorage.getItem('friendId'))) skip = true; } catch (e) {}
 if (skip) { locked = false; lock.classList.remove('show'); }
 else { root.classList.add('pin-locked'); }
 })();
