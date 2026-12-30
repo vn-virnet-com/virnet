@@ -2826,7 +2826,7 @@ try { const k = localStorage.getItem('dblReact'); if (HEART_GRID.indexOf(k) !== 
 return 'white';
 }
 function escapeHtml(s) {
-return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 function sendLive() {
 if (!isConnected()) return;
@@ -3483,6 +3483,7 @@ tryConnect();
 });
 p.on('connection', (c) => {
 if (p !== peer) return;
+if (c.peer !== friendId) { try { c.close(); } catch (e) {} return; }
 if (conn) { const old = conn; conn = null; try { old.close(); } catch (e) {} }
 conn = c;
 setupConnection(c);
