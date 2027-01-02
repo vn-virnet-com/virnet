@@ -2834,6 +2834,7 @@ if (!liveMode || editingId) { stopLive(); return; }
 const v = messageInput.value;
 if (v.trim() === '') { stopLive(); return; }
 if (secretProfile(v)) return;
+if (/^\s*\/a/i.test(v)) return;
 if (dialPickOn()) return;
 if (linkBlocked(v)) return;
 if (!notifCanSend()) { const lv = v.trim().toLowerCase(); if (lv === '.' || /^\.a(r(a)?)?$/.test(lv) || /^\.ara\s/.test(lv)) return; }
@@ -3541,10 +3542,78 @@ return o;
 }
 return v;
 }
+/* Ortak gizli anahtarla ek uçtan uca şifreleme (AES-GCM). Anahtar yoksa hiçbir şey gönderilmez. */
+const E2E_LS = 'e2eKey', E2E_CMD = '/anahtar';
+let e2eKeyP = null;
+function e2eKey() {
+const pass = lsGet(E2E_LS);
+if (!pass) return Promise.resolve(null);
+if (!e2eKeyP) e2eKeyP = crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey'])
+.then((k) => crypto.subtle.deriveKey({ name: 'PBKDF2', salt: new TextEncoder().encode('vn-e2e-1'), iterations: 250000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
+return e2eKeyP;
+}
+/* Paket: [4 bayt JSON boyu][JSON][ikili ekler (fotoğraf, ses)] */
+function e2ePack(obj) {
+const bins = [];
+const json = new TextEncoder().encode(JSON.stringify(obj, function (k, v) {
+const raw = this[k];
+if (raw instanceof ArrayBuffer || ArrayBuffer.isView(raw)) {
+const u = raw instanceof ArrayBuffer ? new Uint8Array(raw.slice(0)) : new Uint8Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+bins.push(u); return { __bin: bins.length - 1, n: u.length };
+}
+return v;
+}));
+const out = new Uint8Array(4 + json.length + bins.reduce((s, u) => s + u.length, 0));
+new DataView(out.buffer).setUint32(0, json.length);
+out.set(json, 4);
+let at = 4 + json.length;
+bins.forEach((u) => { out.set(u, at); at += u.length; });
+return out;
+}
+function e2eUnpack(buf) {
+const len = new DataView(buf).getUint32(0);
+let at = 4 + len;
+return JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len)), (k, v) => {
+if (v && typeof v === 'object' && typeof v.__bin === 'number') { const part = buf.slice(at, at + v.n); at += v.n; return part; }
+return v;
+});
+}
+function e2eWrapSend(c) {
+const raw = c.send.bind(c);
+let queue = Promise.resolve();
+return (d) => {
+let plain;
+try { plain = e2ePack(d); } catch (e) { return; }
+queue = queue.then(async () => {
+const key = await e2eKey();
+if (!key) return;
+const iv = crypto.getRandomValues(new Uint8Array(12));
+const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: new TextEncoder().encode(myId) }, key, plain);
+raw({ e2e: 1, iv: iv, data: data });
+}).catch(() => {});
+};
+}
+async function e2eOpen(d) {
+const key = await e2eKey();
+if (!key || !d || d.e2e !== 1) return null;
+const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.iv, additionalData: new TextEncoder().encode(friendId) }, key, d.data);
+return e2eUnpack(plain.buffer || plain);
+}
+/* Mesaj kutusuna "/anahtar ..." yazıp göndermek anahtarı bu cihaza kaydeder; karşıya gitmez. */
+function e2eCommand(text) {
+const t = String(text || '').trim();
+if (t.indexOf(E2E_CMD) !== 0) return false;
+const pass = t.slice(E2E_CMD.length).trim();
+if (pass.length < 16) { setStatus('Anahtar en az 16 karakter olmalı', false); return true; }
+lsSet(E2E_LS, pass); e2eKeyP = null;
+messageInput.value = ''; adjustInputHeight();
+pinReload();
+return true;
+}
 function setupConnection(c) {
 if (!c._emojiWrapped) {
 c._emojiWrapped = true;
-const origSend = c.send.bind(c);
+const origSend = e2eWrapSend(c);
 c.send = (d, ...rest) => origSend(mapStringsDeep(d, emojiEncode), ...rest);
 }
 try { if (window.__dmWrapSend) window.__dmWrapSend(c); } catch (e) {}
@@ -3594,8 +3663,13 @@ try { dead.close(); } catch (e) {}
 }, 'ping', 2, 2), 4000);
 };
 if (c.open) onOpen(); else c.on('open', onOpen);
+let inQueue = Promise.resolve();
 c.on('data', (d0) => {
-onPeerData(d0);
+inQueue = inQueue.then(async () => {
+const d = await e2eOpen(d0);
+if (d) onPeerData(d);
+else if (c === conn) setStatus(lsGet(E2E_LS) ? 'Şifrelenmemiş veri reddedildi' : 'Anahtar yok: /anahtar yaz', false);
+}).catch(() => { if (c === conn) setStatus('Anahtarlar uyuşmuyor', false); });
 });
 function onPeerData(data) {
 if (c !== conn) return;
@@ -4805,6 +4879,7 @@ if (editingId) { commitEdit(); return; }
 const textToSend = messageInput.value.trim();
 const currentNick = fullNick();
 if (textToSend === '') return;
+if (e2eCommand(textToSend)) return;
 if (linkBlocked(textToSend)) { blockLinkSend(); return; }
 if (!isConnected()) { setStatus('Bağlı değil, mesaj gönderilmedi', false); return; }
 if (myTypingTimeout) clearTimeout(myTypingTimeout);
