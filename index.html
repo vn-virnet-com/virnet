@@ -3581,7 +3581,8 @@ return v;
 function e2eWrapSend(c) {
 const raw = c.send.bind(c);
 let queue = Promise.resolve();
-return (d) => {
+return (d, chunked) => {
+if (chunked) return raw(d, chunked); // PeerJS parçaları: veri zaten şifreli
 let plain;
 try { plain = e2ePack(d); } catch (e) { return; }
 queue = queue.then(async () => {
